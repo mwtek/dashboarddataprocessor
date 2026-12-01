@@ -124,11 +124,10 @@ public class UkbModelController {
     // discharge date older than 1 calendar day.
     List<String> recentCaseIds =
         renalReplacementModelParameterSetMap.get(ENCOUNTER).parallelStream()
-            .filter(
-                x ->
-                    x.dateTo() == null
-                        || !(DateTools.isMoreThanXDaysOlder(
-                            DateTools.getCurrentDateTime(), x.dateTo(), DAYS_DIFFERENCE)))
+            .filter(x ->
+                x.dateTo() == null
+                    || !(DateTools.isMoreThanXDaysOlder(
+                        DateTools.getCurrentDateTime(), x.dateTo(), DAYS_DIFFERENCE)))
             .map(CoreBaseDataItem::hisCaseId)
             .toList();
 
@@ -279,12 +278,11 @@ public class UkbModelController {
           finalRenalReplacementModelParameterSetMap = renalReplacementModelParameterSetMap;
       filteredCaseIds.removeAll(
           filteredCaseIds.parallelStream()
-              .filter(
-                  x ->
-                      !finalRenalReplacementModelParameterSetMap.get(BODY_WEIGHT).stream()
-                          .map(CoreBaseDataItem::hisCaseId)
-                          .collect(Collectors.toSet())
-                          .contains(x))
+              .filter(x ->
+                  !finalRenalReplacementModelParameterSetMap.get(BODY_WEIGHT).stream()
+                      .map(CoreBaseDataItem::hisCaseId)
+                      .collect(Collectors.toSet())
+                      .contains(x))
               .collect(Collectors.toSet()));
       log.debug(
           "Size caseIds after filtering of the cases without body weight: {}",
@@ -604,12 +602,11 @@ public class UkbModelController {
         renalReplacementRiskParameter,
         caseIdsClappAllByType.size());
 
-    caseIdsClappAllByType.forEach(
-        x ->
-            log.debug(
-                "{} {} [CaseId] is just in CLAPP(ALL) not in ReportingDB or recent CLAPP",
-                x,
-                renalReplacementRiskParameter));
+    caseIdsClappAllByType.forEach(x ->
+        log.debug(
+            "{} {} [CaseId] is just in CLAPP(ALL) not in ReportingDB or recent CLAPP",
+            x,
+            renalReplacementRiskParameter));
 
     // RESOURCE LEVEL
     if (resourcesComparable) {
@@ -630,14 +627,13 @@ public class UkbModelController {
           renalReplacementRiskParameter,
           resourceIdsClappAllByTypeClone.size());
 
-      resourceIdsClappAllByTypeClone.forEach(
-          resourceId ->
-              log.debug(
-                  "{} {} [Resource] is just in CLAPP(ALL) not in ReportingDB or recent CLAPP."
-                      + " CaseId: {}",
-                  resourceId,
-                  renalReplacementRiskParameter,
-                  resourceIdsByCaseId.get(resourceId)));
+      resourceIdsClappAllByTypeClone.forEach(resourceId ->
+          log.debug(
+              "{} {} [Resource] is just in CLAPP(ALL) not in ReportingDB or recent CLAPP."
+                  + " CaseId: {}",
+              resourceId,
+              renalReplacementRiskParameter,
+              resourceIdsByCaseId.get(resourceId)));
 
       log.debug(
           "Delta [ResourceIds] in {} between CLAPP-ALL [{}] and REPORTING DB [{}] + CLAPP-RECENT "
@@ -651,14 +647,13 @@ public class UkbModelController {
       // Vice versa. Entries in reporting db + clapp recent that are not in clapp all
       Set<String> resourceIdsNotInClappAll = new HashSet<>(resourceIdsClappAllByType);
       resourceIdsPdmsAndClappRecentByType.removeAll(resourceIdsNotInClappAll);
-      resourceIdsPdmsAndClappRecentByType.forEach(
-          resourceId ->
-              log.debug(
-                  "{} {} [Resource] is just in ReportingDB or recent CLAPP but not in CLAPP(ALL). "
-                      + "CaseId: {}",
-                  resourceId,
-                  renalReplacementRiskParameter,
-                  resourceIdsByCaseId.get(resourceId)));
+      resourceIdsPdmsAndClappRecentByType.forEach(resourceId ->
+          log.debug(
+              "{} {} [Resource] is just in ReportingDB or recent CLAPP but not in CLAPP(ALL). "
+                  + "CaseId: {}",
+              resourceId,
+              renalReplacementRiskParameter,
+              resourceIdsByCaseId.get(resourceId)));
     }
   }
 

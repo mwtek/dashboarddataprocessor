@@ -194,27 +194,25 @@ public abstract class AbstractDataRetrievalService implements DataRetrievalServi
 
   protected void handlePatientRessource(Bundle bundle, Set<MiiPatient> setPatients) {
     bundle.getEntry().parallelStream()
-        .forEach(
-            singlePatient -> {
-              if (singlePatient.getResource().getResourceType() == ResourceType.Patient) {
-                setPatients.add(
-                    (MiiPatient)
-                        ResourceConverter.convert((Patient) singlePatient.getResource(), false));
-              }
-            });
+        .forEach(singlePatient -> {
+          if (singlePatient.getResource().getResourceType() == ResourceType.Patient) {
+            setPatients.add(
+                (MiiPatient)
+                    ResourceConverter.convert((Patient) singlePatient.getResource(), false));
+          }
+        });
   }
 
   protected void handlePatientRessource(
       List<Bundle.BundleEntryComponent> bundleEntryComponents, Set<MiiPatient> setPatients) {
     bundleEntryComponents.parallelStream()
-        .forEach(
-            singlePatient -> {
-              if (singlePatient.getResource().getResourceType() == ResourceType.Patient) {
-                setPatients.add(
-                    (MiiPatient)
-                        ResourceConverter.convert((Patient) singlePatient.getResource(), false));
-              }
-            });
+        .forEach(singlePatient -> {
+          if (singlePatient.getResource().getResourceType() == ResourceType.Patient) {
+            setPatients.add(
+                (MiiPatient)
+                    ResourceConverter.convert((Patient) singlePatient.getResource(), false));
+          }
+        });
   }
 
   public void logErrorRetrieval(String resourceType, Exception e) {

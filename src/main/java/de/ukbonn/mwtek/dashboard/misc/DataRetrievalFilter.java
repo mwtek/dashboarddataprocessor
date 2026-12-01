@@ -51,9 +51,8 @@ public class DataRetrievalFilter {
     Set<EncounterReferenceTargetType> distinctTargetTypes = new HashSet<>(targetTypes);
 
     return encounters.stream()
-        .filter(
-            encounter ->
-                distinctTargetTypes.stream().anyMatch(targetType -> targetType.matches(encounter)))
+        .filter(encounter ->
+            distinctTargetTypes.stream().anyMatch(targetType -> targetType.matches(encounter)))
         .toList();
   }
 }

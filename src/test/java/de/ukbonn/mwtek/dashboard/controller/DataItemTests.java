@@ -294,18 +294,6 @@ public abstract class DataItemTests extends ResultFunctionalityTests {
 
     long resultValue = result.getValues().getFirst().get(indexByTimeStamp);
  
-    List<Long> values = result.getValues().getFirst();
-    for (int i = 0; i < values.size(); i++) {
-      if (values.get(i) != 0) {
-        System.out.println(
-            "Non-zero value: date="
-                + result.getDate().get(i)
-                + ", value="
-                + values.get(i)
-                + ", index="
-                + i);
-      }
-    }
     assertTrue(indexByTimeStamp >= 0, "Timestamp not found: " + timeStamp);
 
     //    long resultValue = result.getValues().getFirst().get(indexByTimeStamp);

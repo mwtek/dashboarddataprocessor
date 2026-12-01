@@ -50,15 +50,15 @@ and a short description.
 <th>Description</th>
 </tr>
 <tr>
-<td><a href="./files/Datensatzbeschreibung_Dashboard_v0_5_7_20260527.pdf" target="_blank">JSON dataset description</a></td>
+<td><a href="files/Datensatzbeschreibung_Dashboard_v0_5_7_20260527.pdf" target="_blank">JSON dataset description</a></td>
 <td>The dataset description of the resulting JSON format, including the description of the aggregated data items.</td> 
 </tr> 
 <tr>
-<td><a href="./files/Data_Items_Composition.md" target="_blank">Data items composition</a></td>
+<td><a href="files/Data_Items_Composition.md" target="_blank">Data items composition</a></td>
 <td>Overview of FHIR search queries and the underlying FHIR resources/attributes for all data items.</td>
 </tr>
 <tr>
-<td><a href="./files/Dokumentation_Dashboard_Backend_v0_3_0a.pdf" target="_blank">Documentation of the FHIR implementation</a></td>
+<td><a href="files/Dokumentation_Dashboard_Backend_v0_3_0a.pdf" target="_blank">Documentation of the FHIR implementation</a></td>
 <td>A documentation of which data items are filled with which FHIR resources and attributes according to which logic.</td>
 </tr>
 <tr>
@@ -66,17 +66,17 @@ and a short description.
 <td>The installation and configuration instructions for this project</td>
 </tr>
 <tr>
-<td><a href="./doc/index.html" target="_blank">Javadoc Files</a></td>
+<td><a href="doc/index.html" target="_blank">Javadoc Files</a></td>
 <td>The Javadoc files for this project</td>
 </tr>
 <tr>
-<td><a href="./samples" target="_blank">Sample data</a></td>
+<td><a href="samples" target="_blank">Sample data</a></td>
 <td>Example bundles to illustrate the expected resource structure and for test imports.</td>
 </tr>
 </table>
 
 Not all items are currently supported by the DDP, a list of unsupported items can be
-found [here](./data-items-support.md).
+found [here](data-items-support.md).
 
 Important note: The DDP does not yet offer k-anonymity options, but may do so in the future.
 
@@ -237,9 +237,9 @@ cd dashboardprocessor
 * Clone the repos in there via:
 
 ```
-git clone --branch v0.5.7+update.8 https://www.github.com/mwtek/utilities.git
-git clone --branch v0.5.7+update.8 https://www.github.com/mwtek/dashboardlogic.git
-git clone --branch v0.5.7+update.8 https://www.github.com/mwtek/dashboarddataprocessor.git
+git clone --branch v0.5.7+update.9 https://www.github.com/mwtek/utilities.git
+git clone --branch v0.5.7+update.9 https://www.github.com/mwtek/dashboardlogic.git
+git clone --branch v0.5.7+update.9 https://www.github.com/mwtek/dashboarddataprocessor.git
 ```
 
 * Go into "dashboarddataprocessor"
@@ -293,7 +293,7 @@ mvn spring-boot:run
 base folder and configured with the local settings. When the .JAR file is executed,
 the `application.yaml` is taken from the base directory by default at runtime.
 
-A precompiled file named `dashboarddataprocessor-0.5.7+update.8.jar` can be found in the project
+A precompiled file named `dashboarddataprocessor-0.5.7+update.9.jar` can be found in the project
 target directory. Be aware that before you can access the .jar file, you have to successfully build
 the project following one of the before mentioned approaches of 'Install and run via script' or '
 Install and run manually'.
@@ -301,7 +301,7 @@ Install and run manually'.
 Execute this file (or the precompiled file accordingly):
 
 ```
-java -jar target/dashboarddataprocessor-0.5.7+update.8.jar
+java -jar target/dashboarddataprocessor-0.5.7+update.9.jar
 ```
 
 Note that the settings must be adjusted in the .yaml file inside the packed .jar archive. This can
@@ -314,7 +314,7 @@ We provided files for **creating DDP-Image** and using it with docker. There is 
 -script in `docker-image`-folder you can execute to
 build DDP-Image on local Server.
 The script will use the file `Dockerfile` in same directory to create the docker container. It is
-necessary to have the `dashboarddataprocessor-0.5.7+update.8.jar` and the `application.yaml` you
+necessary to have the `dashboarddataprocessor-0.5.7+update.9.jar` and the `application.yaml` you
 want to use
 on
 the right place. By default, the created jar by `build.sh`-script in the target-folder is used and a
@@ -322,12 +322,12 @@ copy of the `application.yaml` in the dashboarddataprocessor-folder. You can ada
 editing following lines in `Dockerfile`.
 
 ```
-COPY dashboarddataprocessor/target/dashboarddataprocessor-0.5.7+update.8.jar /dashboarddataprocessor/dashboard-data-processor.jar
+COPY dashboarddataprocessor/target/dashboarddataprocessor-0.5.7+update.9.jar /dashboarddataprocessor/dashboard-data-processor.jar
 COPY dashboarddataprocessor/application.yaml /dashboarddataprocessor
 ```
 
 After the script has been finished, you can use the created container locally. Besides this the
-file `DDP-v0.5.7+update.8.tar` is created, which contains the whole software. You can put it to any
+file `DDP-v0.5.7+update.9.tar` is created, which contains the whole software. You can put it to any
 server
 you want to use for DDP. To deploy it you can use ansible-script `deploy-docker.yaml` which also
 handles whole serversetup.
@@ -406,7 +406,7 @@ usual. An automatic solution is currently being worked on.
 
 It is possible to control the projects for which data is to be generated via a REST call. A
 comma-separated list with at least one value from the value set [`covid`,`influenza`,`kiradar`,
-`acribis`] can be transferred via the `scopes` parameter. If the parameter is not specified, the
+`acribis`,`bct`,`snid`] can be transferred via the `scopes` parameter. If the parameter is not specified, the
 settings from the `application.yaml` are used as usual.
 
 Any parameterization of `scopes` in the rest call overwrites the yaml settings.
@@ -429,7 +429,7 @@ Please also note that when upgrading, the code of all three projects (`dashboard
 # <a name="not-supported-items"></a>Not yet supported data items
 
 The current state of which items can be supported and generated by the DDP can be
-found [here](./data-items-support.md).
+found [here](data-items-support.md).
 
 # Query the status of the FHIR server connection and the DDP
 
@@ -457,7 +457,7 @@ local FHIR resources have special characteristics). If there should be wishes in
 send mail to one of the developers or alternatively create an issue.
 
 In addition, the <a href="./files/Documentation_Dashboard_Backend_v0_3_0a.pdf" target="_blank">
-documentation of the FHIR implementation</a> still needs to be updated to version 0.5.7+update.8.
+documentation of the FHIR implementation</a> still needs to be updated to version 0.5.7+update.9.
 
 # Troubleshooting / Logging
 
@@ -490,7 +490,7 @@ If you discover that the Java VM has too little RAM available (OutOfMemoryError:
 you can try increasing the maximum heap size. For example, in this way:
 
 ```
-java -jar -xMx 8G  target/dashboarddataprocessor-0.5.7+update.8.jar
+java -jar -xMx 8G  target/dashboarddataprocessor-0.5.7+update.9.jar
 ```
 
 **Connection to the FHIR server failed: 431 Request Header Fields Too Large**

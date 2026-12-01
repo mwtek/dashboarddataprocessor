@@ -212,18 +212,17 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
   private Map<String, Set<Integer>> readUkbObservationOrbisCodes(
       Map<String, String> predictionModelUkbObservationOrbisCodes) {
     Map<String, Set<Integer>> orbisCodesByFinding = new HashMap<>();
-    predictionModelUkbObservationOrbisCodes.forEach(
-        (name, list) -> {
-          try {
-            orbisCodesByFinding.put(
-                name,
-                StringUtils.commaDelimitedListToSet(list).stream()
-                    .map(Integer::parseInt)
-                    .collect(Collectors.toSet()));
-          } catch (Exception ex) {
-            logger.warn("Unable to parse the values from {} to Integer [{}]", name, list);
-          }
-        });
+    predictionModelUkbObservationOrbisCodes.forEach((name, list) -> {
+      try {
+        orbisCodesByFinding.put(
+            name,
+            StringUtils.commaDelimitedListToSet(list).stream()
+                .map(Integer::parseInt)
+                .collect(Collectors.toSet()));
+      } catch (Exception ex) {
+        logger.warn("Unable to parse the values from {} to Integer [{}]", name, list);
+      }
+    });
 
     return orbisCodesByFinding;
   }
@@ -234,35 +233,33 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
     Set<Observation> setObservations = ConcurrentHashMap.newKeySet();
 
     setMonths.parallelStream()
-        .forEach(
-            month -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder()
-                                .getObservations(this, month, false, dataItemContext, true),
-                            HttpMethod.GET,
-                            null);
-                listTemp.forEach(
-                    bundleEntry -> {
-                      if (bundleEntry.getResource().getResourceType() == ResourceType.Observation) {
-                        Observation obs = (Observation) bundleEntry.getResource();
-                        ResourceHandler.storeObservationPatientKeys(
-                            obs, patientIds, encounterIds, this.getServerType());
-                        setObservations.add(removeNotNeededAttributes(obs));
-                      }
-                    });
-              } catch (HttpServerErrorException e) {
-                throw new HttpServerErrorException(
-                    e.getStatusCode(),
-                    "Retrieval of the observation resources failed because of the following remote"
-                        + " server error: "
-                        + e.getMessage());
-              } catch (Exception e) {
-                logger.error("Retrieval of the observation resources failed. {}", month, e);
+        .forEach(month -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder()
+                            .getObservations(this, month, false, dataItemContext, true),
+                        HttpMethod.GET,
+                        null);
+            listTemp.forEach(bundleEntry -> {
+              if (bundleEntry.getResource().getResourceType() == ResourceType.Observation) {
+                Observation obs = (Observation) bundleEntry.getResource();
+                ResourceHandler.storeObservationPatientKeys(
+                    obs, patientIds, encounterIds, this.getServerType());
+                setObservations.add(removeNotNeededAttributes(obs));
               }
             });
+          } catch (HttpServerErrorException e) {
+            throw new HttpServerErrorException(
+                e.getStatusCode(),
+                "Retrieval of the observation resources failed because of the following remote"
+                    + " server error: "
+                    + e.getMessage());
+          } catch (Exception e) {
+            logger.error("Retrieval of the observation resources failed. {}", month, e);
+          }
+        });
     return new ArrayList<>(setObservations);
   }
 
@@ -283,46 +280,43 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
         ListTools.splitList(new ArrayList<>(encounterCaseIds), this.getBatchSize());
 
     encounterIdSubsets.parallelStream()
-        .forEach(
-            subList -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder().getObservations(this, subList),
-                            HttpMethod.GET,
-                            null);
+        .forEach(subList -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder().getObservations(this, subList),
+                        HttpMethod.GET,
+                        null);
 
-                listTemp.forEach(
-                    bundleEntry -> {
-                      if (bundleEntry.getResource().getResourceType() == ResourceType.Observation) {
-                        Observation obs = (Observation) bundleEntry.getResource();
-                        removeNotNeededAttributes(obs);
-                        MiiObservation ukbObservation =
-                            (MiiObservation) ResourceConverter.convert(obs);
+            listTemp.forEach(bundleEntry -> {
+              if (bundleEntry.getResource().getResourceType() == ResourceType.Observation) {
+                Observation obs = (Observation) bundleEntry.getResource();
+                removeNotNeededAttributes(obs);
+                MiiObservation ukbObservation = (MiiObservation) ResourceConverter.convert(obs);
 
-                        switch (dataItemContext) {
-                          case KIDS_RADAR, KIDS_RADAR_PED -> {
-                            // Keep only POSITIVE observations
-                            if (isObservationValueGivenType(
-                                ukbObservation, POSITIVE, qualitativeLabCodesSettings)) {
-                              observations.add(ukbObservation);
-                            } else {
-                              // Count non-positive obs
-                              nonPositiveCount.incrementAndGet();
-                            }
-                          }
-                          default ->
-                              log.warn(
-                                  "Unhandled context {} found in the observation retrieval.",
-                                  dataItemContext);
-                        }
-                      }
-                    });
-              } catch (Exception e) {
-                logErrorRetrieval("Condition", e);
+                switch (dataItemContext) {
+                  case KIDS_RADAR, KIDS_RADAR_PED -> {
+                    // Keep only POSITIVE observations
+                    if (isObservationValueGivenType(
+                        ukbObservation, POSITIVE, qualitativeLabCodesSettings)) {
+                      observations.add(ukbObservation);
+                    } else {
+                      // Count non-positive obs
+                      nonPositiveCount.incrementAndGet();
+                    }
+                  }
+                  default ->
+                      log.warn(
+                          "Unhandled context {} found in the observation retrieval.",
+                          dataItemContext);
+                }
               }
             });
+          } catch (Exception e) {
+            logErrorRetrieval("Condition", e);
+          }
+        });
 
     log.debug(
         "{}/{} observations were filtered out because no 'positive' result were found.",
@@ -337,29 +331,27 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
     Set<Condition> setConditions = ConcurrentHashMap.newKeySet();
 
     setMonths.parallelStream()
-        .forEach(
-            month -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder()
-                                .getConditions(this, month, false, dataItemContext, true),
-                            HttpMethod.GET,
-                            null);
-                listTemp.forEach(
-                    bundleEntry -> {
-                      if (bundleEntry.getResource().getResourceType() == ResourceType.Condition) {
-                        Condition cond = (Condition) bundleEntry.getResource();
-                        ResourceHandler.storeConditionPatientKeys(
-                            cond, patientIds, encounterIds, this.getServerType());
-                        setConditions.add(removeNotNeededAttributes(cond));
-                      }
-                    });
-              } catch (Exception e) {
-                logErrorRetrieval("Condition", e);
+        .forEach(month -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder()
+                            .getConditions(this, month, false, dataItemContext, true),
+                        HttpMethod.GET,
+                        null);
+            listTemp.forEach(bundleEntry -> {
+              if (bundleEntry.getResource().getResourceType() == ResourceType.Condition) {
+                Condition cond = (Condition) bundleEntry.getResource();
+                ResourceHandler.storeConditionPatientKeys(
+                    cond, patientIds, encounterIds, this.getServerType());
+                setConditions.add(removeNotNeededAttributes(cond));
               }
             });
+          } catch (Exception e) {
+            logErrorRetrieval("Condition", e);
+          }
+        });
     return new ArrayList<>(setConditions);
   }
 
@@ -374,46 +366,42 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
     List<List<String>> encounterIdSubsets =
         ListTools.splitList(new ArrayList<>(encounterCaseIds), this.getBatchSize());
     encounterIdSubsets.parallelStream()
-        .forEach(
-            subList -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder().getConditions(this, subList, null),
-                            HttpMethod.GET,
-                            null);
-                listTemp.forEach(
-                    bundleEntry -> {
-                      if (bundleEntry.getResource().getResourceType() == ResourceType.Condition) {
-                        Condition cond = (Condition) bundleEntry.getResource();
-                        removeNotNeededAttributes(cond);
-                        MiiCondition ukbCondition = (MiiCondition) ResourceConverter.convert(cond);
-                        switch (dataItemContext) {
-                          case ACRIBIS -> {
-                            if (isConditionNeededForAcribis(ukbCondition)) {
-                              setConditions.add(ukbCondition);
-                            } else {
-                              filteredConditions.incrementAndGet();
-                            }
-                          }
-                          case KIDS_RADAR, KIDS_RADAR_PED -> {
-                            if (isConditionNeededForKiRa(
-                                ukbCondition,
-                                getKidsRadarIcdCodesPed(),
-                                getKidsRadarIcdCodesKjp())) {
-                              setConditions.add(ukbCondition);
-                            } else {
-                              filteredConditions.incrementAndGet();
-                            }
-                          }
-                        }
-                      }
-                    });
-              } catch (Exception e) {
-                logErrorRetrieval("Condition", e);
+        .forEach(subList -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder().getConditions(this, subList, null),
+                        HttpMethod.GET,
+                        null);
+            listTemp.forEach(bundleEntry -> {
+              if (bundleEntry.getResource().getResourceType() == ResourceType.Condition) {
+                Condition cond = (Condition) bundleEntry.getResource();
+                removeNotNeededAttributes(cond);
+                MiiCondition ukbCondition = (MiiCondition) ResourceConverter.convert(cond);
+                switch (dataItemContext) {
+                  case ACRIBIS -> {
+                    if (isConditionNeededForAcribis(ukbCondition)) {
+                      setConditions.add(ukbCondition);
+                    } else {
+                      filteredConditions.incrementAndGet();
+                    }
+                  }
+                  case KIDS_RADAR, KIDS_RADAR_PED -> {
+                    if (isConditionNeededForKiRa(
+                        ukbCondition, getKidsRadarIcdCodesPed(), getKidsRadarIcdCodesKjp())) {
+                      setConditions.add(ukbCondition);
+                    } else {
+                      filteredConditions.incrementAndGet();
+                    }
+                  }
+                }
               }
             });
+          } catch (Exception e) {
+            logErrorRetrieval("Condition", e);
+          }
+        });
 
     log.debug(
         "{} condition resources got filtered because no needed icd code was found.",
@@ -459,20 +447,19 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
         splitList(new ArrayList<>(stablePatientIds), this.getBatchSize());
 
     patientIdSubLists.parallelStream()
-        .forEach(
-            patientIdList -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder().getPatients(this, patientIdList),
-                            HttpMethod.GET,
-                            null);
-                handlePatientRessource(listTemp, patientsOutput);
-              } catch (Exception e) {
-                logErrorRetrieval("Patient", e);
-              }
-            });
+        .forEach(patientIdList -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder().getPatients(this, patientIdList),
+                        HttpMethod.GET,
+                        null);
+            handlePatientRessource(listTemp, patientsOutput);
+          } catch (Exception e) {
+            logErrorRetrieval("Patient", e);
+          }
+        });
     return new ArrayList<>(patientsOutput);
   }
 
@@ -498,20 +485,19 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
     // Parallel query for each year since cut-off-year till the current year
     IntStream.rangeClosed(cutoffYear, currentYear)
         .parallel()
-        .forEach(
-            year -> {
-              try {
-                List<Bundle.BundleEntryComponent> bundleEntries =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder().getPatients(this, year),
-                            HttpMethod.GET,
-                            null);
-                handlePatientRessource(bundleEntries, patientsOutput);
-              } catch (Exception e) {
-                logErrorRetrieval("Patient query for calendar year " + year, e);
-              }
-            });
+        .forEach(year -> {
+          try {
+            List<Bundle.BundleEntryComponent> bundleEntries =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder().getPatients(this, year),
+                        HttpMethod.GET,
+                        null);
+            handlePatientRessource(bundleEntries, patientsOutput);
+          } catch (Exception e) {
+            logErrorRetrieval("Patient query for calendar year " + year, e);
+          }
+        });
 
     // The patient ids will be the input filter of further calls in the pipeline
     patientIds =
@@ -538,21 +524,20 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
         splitList(new ArrayList<>(patientIds), this.getBatchSize());
 
     patientIdSubLists.parallelStream()
-        .forEach(
-            patientIdList -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder().getPatients(this, patientIdList),
-                            HttpMethod.GET,
-                            null);
-                handlePatientRessource(listTemp, patientsOutput);
+        .forEach(patientIdList -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder().getPatients(this, patientIdList),
+                        HttpMethod.GET,
+                        null);
+            handlePatientRessource(listTemp, patientsOutput);
 
-              } catch (Exception e) {
-                logErrorRetrieval("Patient", e);
-              }
-            });
+          } catch (Exception e) {
+            logErrorRetrieval("Patient", e);
+          }
+        });
     return new ArrayList<>(patientsOutput);
   }
 
@@ -575,32 +560,30 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
     List<List<String>> patientIdSubLists = safeSplit(patientIds, this.getBatchSize());
 
     patientIdSubLists.parallelStream()
-        .forEach(
-            patientIdList -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder()
-                                .getEncounters(this, patientIdList, dataItemContext, false, null),
-                            HttpMethod.GET,
-                            null);
-                listTemp.forEach(
-                    bundleEntry -> {
-                      if (bundleEntry.getResource().getResourceType() == ResourceType.Encounter) {
-                        handleEncounterEntry(bundleEntry, setEncounters);
-                      }
-                    });
-
-              } catch (NullPointerException e) {
-                logger.warn(
-                    "Retrieval encounter resources:: Issue in the location retrieval (maybe the id"
-                        + " of a location resource is null): {}",
-                    e.getMessage());
-              } catch (Exception e) {
-                logErrorRetrieval("Encounter", e);
+        .forEach(patientIdList -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder()
+                            .getEncounters(this, patientIdList, dataItemContext, false, null),
+                        HttpMethod.GET,
+                        null);
+            listTemp.forEach(bundleEntry -> {
+              if (bundleEntry.getResource().getResourceType() == ResourceType.Encounter) {
+                handleEncounterEntry(bundleEntry, setEncounters);
               }
             });
+
+          } catch (NullPointerException e) {
+            logger.warn(
+                "Retrieval encounter resources:: Issue in the location retrieval (maybe the id"
+                    + " of a location resource is null): {}",
+                e.getMessage());
+          } catch (Exception e) {
+            logErrorRetrieval("Encounter", e);
+          }
+        });
 
     // ACRIBIS project just needs facility contacts
     if (dataItemContext == ACRIBIS)
@@ -648,30 +631,27 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
     List<List<String>> encounterIdSubsets =
         ListTools.splitList(new ArrayList<>(encounterCaseIds), this.getBatchSize());
     encounterIdSubsets.parallelStream()
-        .forEach(
-            subList -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder().getProcedures(this, subList),
-                            HttpMethod.GET,
-                            null);
-                listTemp.forEach(
-                    bundleEntry -> {
-                      if (bundleEntry.getResource().getResourceType() == ResourceType.Procedure) {
-                        Procedure procedure = (Procedure) bundleEntry.getResource();
-                        MiiProcedure ukbProcedure =
-                            (MiiProcedure) ResourceConverter.convert(procedure);
-                        if (isProcedureNeededForAcribis(ukbProcedure))
-                          setProcedures.add((MiiProcedure) ResourceConverter.convert(procedure));
-                        else filteredProcedures.incrementAndGet();
-                      }
-                    });
-              } catch (Exception e) {
-                logErrorRetrieval("Procedures", e);
+        .forEach(subList -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder().getProcedures(this, subList),
+                        HttpMethod.GET,
+                        null);
+            listTemp.forEach(bundleEntry -> {
+              if (bundleEntry.getResource().getResourceType() == ResourceType.Procedure) {
+                Procedure procedure = (Procedure) bundleEntry.getResource();
+                MiiProcedure ukbProcedure = (MiiProcedure) ResourceConverter.convert(procedure);
+                if (isProcedureNeededForAcribis(ukbProcedure))
+                  setProcedures.add((MiiProcedure) ResourceConverter.convert(procedure));
+                else filteredProcedures.incrementAndGet();
               }
             });
+          } catch (Exception e) {
+            logErrorRetrieval("Procedures", e);
+          }
+        });
 
     log.debug(
         "{} procedure resources got filtered because a non used ops code was found.",
@@ -691,48 +671,44 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
     List<List<String>> encounterIdSubsets =
         ListTools.splitList(new ArrayList<>(encounterCaseIds), this.getBatchSize());
     encounterIdSubsets.parallelStream()
-        .forEach(
-            subList -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder()
-                                .getIcuProcedures(
-                                    this,
-                                    acuwaveSearchConfiguration.getWardsCovidInfluenza(),
-                                    subList,
-                                    activeEncountersOnly),
-                            HttpMethod.GET,
-                            null);
-                listTemp.forEach(
-                    bundleEntry -> {
-                      if (bundleEntry.getResource().getResourceType() == ResourceType.Procedure) {
-                        Procedure procedure = (Procedure) bundleEntry.getResource();
-                        MiiProcedure ukbProcedure =
-                            (MiiProcedure) ResourceConverter.convert(procedure);
-                        switch (dataItemContext) {
-                          case KIDS_RADAR, KIDS_RADAR_PED, KIDS_RADAR_PED_RSV:
-                            {
-                              if (isProcedureNeededForKiRaPed(ukbProcedure))
-                                setProcedures.add(
-                                    (MiiProcedure) ResourceConverter.convert(procedure));
-                              else {
-                                filteredProcedures.incrementAndGet();
-                                log.debug(
-                                    "Procedure with snomed code {} got filtered",
-                                    ukbProcedure.getCode().getCodingFirstRep().getCode());
-                              }
-                            }
-                          default:
-                            setProcedures.add((MiiProcedure) ResourceConverter.convert(procedure));
-                        }
+        .forEach(subList -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder()
+                            .getIcuProcedures(
+                                this,
+                                acuwaveSearchConfiguration.getWardsCovidInfluenza(),
+                                subList,
+                                activeEncountersOnly),
+                        HttpMethod.GET,
+                        null);
+            listTemp.forEach(bundleEntry -> {
+              if (bundleEntry.getResource().getResourceType() == ResourceType.Procedure) {
+                Procedure procedure = (Procedure) bundleEntry.getResource();
+                MiiProcedure ukbProcedure = (MiiProcedure) ResourceConverter.convert(procedure);
+                switch (dataItemContext) {
+                  case KIDS_RADAR, KIDS_RADAR_PED, KIDS_RADAR_PED_RSV:
+                    {
+                      if (isProcedureNeededForKiRaPed(ukbProcedure))
+                        setProcedures.add((MiiProcedure) ResourceConverter.convert(procedure));
+                      else {
+                        filteredProcedures.incrementAndGet();
+                        log.debug(
+                            "Procedure with snomed code {} got filtered",
+                            ukbProcedure.getCode().getCodingFirstRep().getCode());
                       }
-                    });
-              } catch (Exception e) {
-                logErrorRetrieval("Procedures", e);
+                    }
+                  default:
+                    setProcedures.add((MiiProcedure) ResourceConverter.convert(procedure));
+                }
               }
             });
+          } catch (Exception e) {
+            logErrorRetrieval("Procedures", e);
+          }
+        });
 
     log.debug(
         "{} procedure resources got filtered because a non used snomed code was found.",
@@ -777,15 +753,14 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
       // get all the inpatient encounter ids with at least one icu transfer
       Set<String> listPatientsIcu = ConcurrentHashMap.newKeySet();
       listEncountersInpatient.parallelStream()
-          .forEach(
-              enc -> {
-                // Check all entries in the location attribute in the Encounter resource for ICU
-                // relevance.
-                boolean encWithIcu = doesEncounterLinkToAnyIcuLocation(enc, listIcuIds);
-                if (encWithIcu) {
-                  listPatientsIcu.add(enc.getPatientId());
-                }
-              });
+          .forEach(enc -> {
+            // Check all entries in the location attribute in the Encounter resource for ICU
+            // relevance.
+            boolean encWithIcu = doesEncounterLinkToAnyIcuLocation(enc, listIcuIds);
+            if (encWithIcu) {
+              listPatientsIcu.add(enc.getPatientId());
+            }
+          });
 
       // Get all icu case ids where the patient got at least one positive SARS-CoV-2 lab finding
       Set<String> patientIdsIcuPositiveFindings =
@@ -834,34 +809,32 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
     // A query is only useful if at least one encounter id is specified.
     if (!encounterIds.isEmpty()) {
       encounterIdSubLists.parallelStream()
-          .forEach(
-              encounterIds -> {
-                try {
-                  List<Bundle.BundleEntryComponent> listTemp =
-                      this.getSearchService()
-                          .getBundleData(
-                              new AcuwaveQuerySuffixBuilder()
-                                  .getProcedures(
-                                      this,
-                                      null,
-                                      encounterIds,
-                                      null,
-                                      null,
-                                      acuwaveSearchConfiguration.getWardsCovidInfluenza(),
-                                      dataItemContext),
-                              HttpMethod.GET,
-                              null);
-                  listTemp.forEach(
-                      bundleEntry -> {
-                        if (bundleEntry.getResource().getResourceType() == ResourceType.Procedure) {
-                          Procedure procedure = (Procedure) bundleEntry.getResource();
-                          setProcedures.add((MiiProcedure) ResourceConverter.convert(procedure));
-                        }
-                      });
-                } catch (Exception e) {
-                  logErrorRetrieval("Procedure", e);
+          .forEach(encounterIds -> {
+            try {
+              List<Bundle.BundleEntryComponent> listTemp =
+                  this.getSearchService()
+                      .getBundleData(
+                          new AcuwaveQuerySuffixBuilder()
+                              .getProcedures(
+                                  this,
+                                  null,
+                                  encounterIds,
+                                  null,
+                                  null,
+                                  acuwaveSearchConfiguration.getWardsCovidInfluenza(),
+                                  dataItemContext),
+                          HttpMethod.GET,
+                          null);
+              listTemp.forEach(bundleEntry -> {
+                if (bundleEntry.getResource().getResourceType() == ResourceType.Procedure) {
+                  Procedure procedure = (Procedure) bundleEntry.getResource();
+                  setProcedures.add((MiiProcedure) ResourceConverter.convert(procedure));
                 }
               });
+            } catch (Exception e) {
+              logErrorRetrieval("Procedure", e);
+            }
+          });
     } else {
       logger.error(
           "Unable to retrieve procedures resources since no encounter ids could be determined via"
@@ -881,10 +854,9 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
     return listMiiEncounters.parallelStream()
         .filter(Encounter::hasClass_)
         .filter(x -> x.getClass_().hasCode())
-        .filter(
-            x ->
-                KdsEncounterFixedValues.ENCOUNTER_CLASS_INPATIENT_CODES.contains(
-                    x.getClass_().getCode()))
+        .filter(x ->
+            KdsEncounterFixedValues.ENCOUNTER_CLASS_INPATIENT_CODES.contains(
+                x.getClass_().getCode()))
         .toList();
   }
 
@@ -913,26 +885,23 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
     List<List<Integer>> locationIdSublists = splitList(locationIdsNumber, getBatchSize());
 
     locationIdSublists.parallelStream()
-        .forEach(
-            locationIdSublist -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder()
-                                .getLocations(this, locationIdSublist, null),
-                            HttpMethod.GET,
-                            null);
-                listTemp.forEach(
-                    bundleEntry -> {
-                      if (bundleEntry.getResource().getResourceType() == ResourceType.Location) {
-                        setLocations.add((Location) bundleEntry.getResource());
-                      }
-                    });
-              } catch (Exception e) {
-                logErrorRetrieval("Location", e);
+        .forEach(locationIdSublist -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder().getLocations(this, locationIdSublist, null),
+                        HttpMethod.GET,
+                        null);
+            listTemp.forEach(bundleEntry -> {
+              if (bundleEntry.getResource().getResourceType() == ResourceType.Location) {
+                setLocations.add((Location) bundleEntry.getResource());
               }
             });
+          } catch (Exception e) {
+            logErrorRetrieval("Location", e);
+          }
+        });
     return new ArrayList<>(setLocations);
   }
 
@@ -947,10 +916,9 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
                   new AcuwaveQuerySuffixBuilder().getConsents(this, dataItemContext),
                   HttpMethod.GET,
                   null);
-      listTemp.forEach(
-          bundleEntry ->
-              addValidConsentEntries(
-                  consents, miiEncounters, patientIds, ServerTypeEnum.ACUWAVE, bundleEntry));
+      listTemp.forEach(bundleEntry ->
+          addValidConsentEntries(
+              consents, miiEncounters, patientIds, ServerTypeEnum.ACUWAVE, bundleEntry));
     } catch (Exception e) {
       logErrorRetrieval("Retrieval consent resources: Unable to build a json module chain: {}", e);
     }
@@ -988,31 +956,27 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
     // A query is only useful if at least one encounter id is specified.
     if (!patientIdSubLists.isEmpty()) {
       patientIdSubLists.parallelStream()
-          .forEach(
-              patientIdsSublist -> {
-                try {
-                  List<Bundle.BundleEntryComponent> listTemp =
-                      this.getSearchService()
-                          .getBundleData(
-                              new AcuwaveQuerySuffixBuilder()
-                                  .getQuestionnaireResponses(this, patientIdsSublist, null, true),
-                              HttpMethod.GET,
-                              null);
-                  if (!listTemp.isEmpty())
-                    listTemp.forEach(
-                        bundleEntry -> {
-                          if (bundleEntry.getResource().getResourceType()
-                              == ResourceType.QuestionnaireResponse) {
-                            QuestionnaireResponse res =
-                                (QuestionnaireResponse) bundleEntry.getResource();
-                            fhirResources.add(
-                                (MiiQuestionnaireResponse) ResourceConverter.convert(res));
-                          }
-                        });
-                } catch (Exception e) {
-                  logErrorRetrieval("QuestionnaireResponse", e);
-                }
-              });
+          .forEach(patientIdsSublist -> {
+            try {
+              List<Bundle.BundleEntryComponent> listTemp =
+                  this.getSearchService()
+                      .getBundleData(
+                          new AcuwaveQuerySuffixBuilder()
+                              .getQuestionnaireResponses(this, patientIdsSublist, null, true),
+                          HttpMethod.GET,
+                          null);
+              if (!listTemp.isEmpty())
+                listTemp.forEach(bundleEntry -> {
+                  if (bundleEntry.getResource().getResourceType()
+                      == ResourceType.QuestionnaireResponse) {
+                    QuestionnaireResponse res = (QuestionnaireResponse) bundleEntry.getResource();
+                    fhirResources.add((MiiQuestionnaireResponse) ResourceConverter.convert(res));
+                  }
+                });
+            } catch (Exception e) {
+              logErrorRetrieval("QuestionnaireResponse", e);
+            }
+          });
     } else {
       logger.error(
           "Unable to retrieve questionnaire response resources since no encounter ids could be"
@@ -1049,23 +1013,20 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
           calendarYears = acuwaveSearchConfiguration.getPredictionModelYears();
         }
         calendarYears.parallelStream()
-            .forEach(
-                year -> {
-                  List<Bundle.BundleEntryComponent> listTemp =
-                      this.getSearchService()
-                          .getBundleData(
-                              new AcuwaveQuerySuffixBuilder().getIcuEncounters(this, year),
-                              HttpMethod.GET,
-                              null);
-                  listTemp.parallelStream()
-                      .forEach(
-                          bundleEntry -> {
-                            if (bundleEntry.getResource().getResourceType()
-                                == ResourceType.Encounter) {
-                              encounters.add((Encounter) bundleEntry.getResource());
-                            }
-                          });
-                });
+            .forEach(year -> {
+              List<Bundle.BundleEntryComponent> listTemp =
+                  this.getSearchService()
+                      .getBundleData(
+                          new AcuwaveQuerySuffixBuilder().getIcuEncounters(this, year),
+                          HttpMethod.GET,
+                          null);
+              listTemp.parallelStream()
+                  .forEach(bundleEntry -> {
+                    if (bundleEntry.getResource().getResourceType() == ResourceType.Encounter) {
+                      encounters.add((Encounter) bundleEntry.getResource());
+                    }
+                  });
+            });
       } else {
         List<Bundle.BundleEntryComponent> listTemp =
             this.getSearchService()
@@ -1074,12 +1035,11 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
                     HttpMethod.GET,
                     null);
         listTemp.parallelStream()
-            .forEach(
-                bundleEntry -> {
-                  if (bundleEntry.getResource().getResourceType() == ResourceType.Encounter) {
-                    encounters.add((Encounter) bundleEntry.getResource());
-                  }
-                });
+            .forEach(bundleEntry -> {
+              if (bundleEntry.getResource().getResourceType() == ResourceType.Encounter) {
+                encounters.add((Encounter) bundleEntry.getResource());
+              }
+            });
       }
 
     } catch (Exception e) {
@@ -1108,60 +1068,55 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
       List<List<String>> caseIdSubLists = splitList(new ArrayList<>(caseIds), this.getBatchSize());
 
       caseIdSubLists.parallelStream()
-          .forEach(
-              cases -> {
-                List<Bundle.BundleEntryComponent> bundleEntries =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder().getIcuEpisodes(this, cases),
-                            HttpMethod.GET,
-                            null);
-                // Process each bundle entry
-                bundleEntries.parallelStream()
-                    .forEach(
-                        bundleEntry -> {
-                          if (bundleEntry.getResource() instanceof EpisodeOfCare episodeOfCare) {
-                            episodeOfCares.add(episodeOfCare);
-                          } else if (bundleEntry.getResource() instanceof Encounter encounter) {
-                            if (encounter.hasEpisodeOfCare()) {
-                              // we need to convert the encounter resource to be able to use the
-                              // "getCaseId"
-                              // method
-                              MiiEncounter miiEncounter =
-                                  (MiiEncounter) ResourceConverter.convert(encounter);
-                              encounter
-                                  .getEpisodeOfCare()
-                                  .forEach(
-                                      encEpisodeRef ->
-                                          episodeOfCareEncounterMap.put(
-                                              encEpisodeRef.getResource().getIdElement().getValue(),
-                                              miiEncounter.getCaseId()));
-                            }
-                          }
-                        });
-              });
+          .forEach(cases -> {
+            List<Bundle.BundleEntryComponent> bundleEntries =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder().getIcuEpisodes(this, cases),
+                        HttpMethod.GET,
+                        null);
+            // Process each bundle entry
+            bundleEntries.parallelStream()
+                .forEach(bundleEntry -> {
+                  if (bundleEntry.getResource() instanceof EpisodeOfCare episodeOfCare) {
+                    episodeOfCares.add(episodeOfCare);
+                  } else if (bundleEntry.getResource() instanceof Encounter encounter) {
+                    if (encounter.hasEpisodeOfCare()) {
+                      // we need to convert the encounter resource to be able to use the
+                      // "getCaseId"
+                      // method
+                      MiiEncounter miiEncounter =
+                          (MiiEncounter) ResourceConverter.convert(encounter);
+                      encounter
+                          .getEpisodeOfCare()
+                          .forEach(encEpisodeRef ->
+                              episodeOfCareEncounterMap.put(
+                                  encEpisodeRef.getResource().getIdElement().getValue(),
+                                  miiEncounter.getCaseId()));
+                    }
+                  }
+                });
+          });
     } catch (Exception e) {
       // Rethrow the exception as a more specific exception
       throw new SearchException("Error occurred while searching for ICU episodes", e);
     }
 
     // Create CoreBaseDataItems from the mapping entries
-    episodeOfCareEncounterMap.forEach(
-        (x, y) -> {
-          // Find the corresponding episode resource
-          Optional<EpisodeOfCare> currentEpisodeOfCare =
-              episodeOfCares.stream().filter(episode -> episode.getId().equals(x)).findFirst();
-          currentEpisodeOfCare.ifPresent(
-              episodeOfCare ->
-                  coreBaseDataItems.add(
-                      new CoreBaseDataItem(
-                          y,
-                          x,
-                          null,
-                          episodeOfCare.getPeriod().getStart(),
-                          episodeOfCare.getPeriod().getEnd(),
-                          null)));
-        });
+    episodeOfCareEncounterMap.forEach((x, y) -> {
+      // Find the corresponding episode resource
+      Optional<EpisodeOfCare> currentEpisodeOfCare =
+          episodeOfCares.stream().filter(episode -> episode.getId().equals(x)).findFirst();
+      currentEpisodeOfCare.ifPresent(episodeOfCare ->
+          coreBaseDataItems.add(
+              new CoreBaseDataItem(
+                  y,
+                  x,
+                  null,
+                  episodeOfCare.getPeriod().getStart(),
+                  episodeOfCare.getPeriod().getEnd(),
+                  null)));
+    });
 
     return new ArrayList<>(coreBaseDataItems);
   }
@@ -1182,41 +1137,38 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
         splitList(new ArrayList<>(encounterIds), this.getBatchSize());
 
     encounterIdSubLists.parallelStream()
-        .forEach(
-            encounterIdSubList -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp =
-                    this.getSearchService()
-                        .getBundleData(
-                            new AcuwaveQuerySuffixBuilder()
-                                .getUkbRenalReplacementObservations(
-                                    this, encounterIdSubList, orbisCodes),
-                            HttpMethod.GET,
-                            null);
-                listTemp.forEach(
-                    bundleEntry -> {
-                      if (bundleEntry.getResource().getResourceType() == ResourceType.Observation) {
-                        Observation observation = (Observation) bundleEntry.getResource();
-                        if (hasObservationLoincCode(observation, VALID_LOINC_CODES_HIS)) {
-                          if (observation.hasValueQuantity()
-                              && observation.hasEffectiveDateTimeType()) {
-                            CoreBaseDataItems.add(
-                                new CoreBaseDataItem(
-                                    observation.getEncounter().getIdentifier().getValue(),
-                                    observation.getEncounter().getReference(),
-                                    observation.getValueQuantity().getValue().doubleValue(),
-                                    observation.getEffectiveDateTimeType().getValue(),
-                                    null,
-                                    observation.getId()));
-                          }
-                        }
-                        // observations.add(observation);
-                      }
-                    });
-              } catch (Exception e) {
-                logErrorMessageRenalReplacement(e);
+        .forEach(encounterIdSubList -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp =
+                this.getSearchService()
+                    .getBundleData(
+                        new AcuwaveQuerySuffixBuilder()
+                            .getUkbRenalReplacementObservations(
+                                this, encounterIdSubList, orbisCodes),
+                        HttpMethod.GET,
+                        null);
+            listTemp.forEach(bundleEntry -> {
+              if (bundleEntry.getResource().getResourceType() == ResourceType.Observation) {
+                Observation observation = (Observation) bundleEntry.getResource();
+                if (hasObservationLoincCode(observation, VALID_LOINC_CODES_HIS)) {
+                  if (observation.hasValueQuantity() && observation.hasEffectiveDateTimeType()) {
+                    CoreBaseDataItems.add(
+                        new CoreBaseDataItem(
+                            observation.getEncounter().getIdentifier().getValue(),
+                            observation.getEncounter().getReference(),
+                            observation.getValueQuantity().getValue().doubleValue(),
+                            observation.getEffectiveDateTimeType().getValue(),
+                            null,
+                            observation.getId()));
+                  }
+                }
+                // observations.add(observation);
               }
             });
+          } catch (Exception e) {
+            logErrorMessageRenalReplacement(e);
+          }
+        });
 
     return new ArrayList<>(CoreBaseDataItems);
   }
@@ -1248,93 +1200,88 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
         splitList(new ArrayList<>(encounterIds), this.getBatchSize());
 
     encounterIdSubLists.parallelStream()
-        .forEach(
-            encounterIdSublist -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp = new ArrayList<>();
-                // The output of both services should be the same fhir resources.
-                switch ((AcuwaveDataSourceType) dataSourceType) {
-                  case CLAPP ->
-                      listTemp =
-                          this.getSearchService()
-                              .getBundleData(
-                                  new AcuwaveQuerySuffixBuilder()
-                                      .getUkbRenalReplacementBodyWeight(
-                                          this, encounterIdSublist, CLAPP),
-                                  HttpMethod.GET,
-                                  null);
-                  case PDMS_REPORTING_DB ->
-                      listTemp =
-                          this.getSearchService()
-                              .getBundleData(
-                                  new AcuwaveQuerySuffixBuilder()
-                                      .getUkbRenalReplacementBodyWeight(
-                                          this, encounterIdSublist, PDMS_REPORTING_DB),
-                                  HttpMethod.GET,
-                                  null);
-                }
+        .forEach(encounterIdSublist -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp = new ArrayList<>();
+            // The output of both services should be the same fhir resources.
+            switch ((AcuwaveDataSourceType) dataSourceType) {
+              case CLAPP ->
+                  listTemp =
+                      this.getSearchService()
+                          .getBundleData(
+                              new AcuwaveQuerySuffixBuilder()
+                                  .getUkbRenalReplacementBodyWeight(
+                                      this, encounterIdSublist, CLAPP),
+                              HttpMethod.GET,
+                              null);
+              case PDMS_REPORTING_DB ->
+                  listTemp =
+                      this.getSearchService()
+                          .getBundleData(
+                              new AcuwaveQuerySuffixBuilder()
+                                  .getUkbRenalReplacementBodyWeight(
+                                      this, encounterIdSublist, PDMS_REPORTING_DB),
+                              HttpMethod.GET,
+                              null);
+            }
 
-                // Casting the found observations to a list
-                List<Observation> observations =
-                    listTemp.stream()
-                        .map(BundleEntryComponent::getResource)
-                        .filter(resource -> resource.getResourceType() == ResourceType.Observation)
-                        .map(Observation.class::cast) // Casting using method reference
-                        .toList();
+            // Casting the found observations to a list
+            List<Observation> observations =
+                listTemp.stream()
+                    .map(BundleEntryComponent::getResource)
+                    .filter(resource -> resource.getResourceType() == ResourceType.Observation)
+                    .map(Observation.class::cast) // Casting using method reference
+                    .toList();
 
-                // Create a map grouping observations by encounter identifier and keeping only the
-                // oldest for
-                // each encounter identifier
-                Map<String, Observation> oldestBodyWeightMap =
-                    observations.stream()
-                        .collect(
-                            Collectors.toMap(
-                                observation ->
-                                    observation.getEncounter().getIdentifier().getValue(),
-                                observation -> observation,
-                                (existing, replacement) -> {
-                                  // Compare LocalDateTime using compareTo and choose the older
-                                  // observation
-                                  if (existing
-                                          .getEffectiveDateTimeType()
-                                          .getValue()
-                                          .compareTo(
-                                              replacement.getEffectiveDateTimeType().getValue())
-                                      < 0) {
-                                    return existing;
-                                  } else {
-                                    return replacement;
-                                  }
-                                }));
+            // Create a map grouping observations by encounter identifier and keeping only the
+            // oldest for
+            // each encounter identifier
+            Map<String, Observation> oldestBodyWeightMap =
+                observations.stream()
+                    .collect(
+                        Collectors.toMap(
+                            observation -> observation.getEncounter().getIdentifier().getValue(),
+                            observation -> observation,
+                            (existing, replacement) -> {
+                              // Compare LocalDateTime using compareTo and choose the older
+                              // observation
+                              if (existing
+                                      .getEffectiveDateTimeType()
+                                      .getValue()
+                                      .compareTo(replacement.getEffectiveDateTimeType().getValue())
+                                  < 0) {
+                                return existing;
+                              } else {
+                                return replacement;
+                              }
+                            }));
 
-                oldestBodyWeightMap.forEach(
-                    (caseId, bodyWeightObservation) -> {
-                      // regarding FE its fine to ignore implausible values (>300kg) and children
-                      // (<30kg)
-                      double bodyWeight =
-                          bodyWeightObservation.getValueQuantity().getValue().doubleValue();
-                      if (isValidBodyWeight(bodyWeight)) {
-                        caseIdItemMap.put(
-                            caseId,
-                            new CoreBaseDataItem(
-                                caseId,
-                                bodyWeightObservation.getEncounter().getReference(),
-                                bodyWeightObservation.getValueQuantity().getValue().doubleValue(),
-                                null,
-                                null,
-                                bodyWeightObservation.getId()));
-                      } else {
-                        logger.trace(
-                            "BodyWeight: {} got filtered. Case:{}",
-                            bodyWeight,
-                            bodyWeightObservation.getEncounter().getReference());
-                      }
-                    });
-              } catch (Exception e) {
-                logErrorRetrieval(
-                    "Error while getting and processing the body weight resources: {}", e);
+            oldestBodyWeightMap.forEach((caseId, bodyWeightObservation) -> {
+              // regarding FE its fine to ignore implausible values (>300kg) and children
+              // (<30kg)
+              double bodyWeight = bodyWeightObservation.getValueQuantity().getValue().doubleValue();
+              if (isValidBodyWeight(bodyWeight)) {
+                caseIdItemMap.put(
+                    caseId,
+                    new CoreBaseDataItem(
+                        caseId,
+                        bodyWeightObservation.getEncounter().getReference(),
+                        bodyWeightObservation.getValueQuantity().getValue().doubleValue(),
+                        null,
+                        null,
+                        bodyWeightObservation.getId()));
+              } else {
+                logger.trace(
+                    "BodyWeight: {} got filtered. Case:{}",
+                    bodyWeight,
+                    bodyWeightObservation.getEncounter().getReference());
               }
             });
+          } catch (Exception e) {
+            logErrorRetrieval(
+                "Error while getting and processing the body weight resources: {}", e);
+          }
+        });
 
     return new ArrayList<>(caseIdItemMap.values());
   }
@@ -1367,82 +1314,79 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
     ConcurrentMap<Entry<String, Date>, CoreBaseDataItem> map = new ConcurrentHashMap<>();
 
     encounterIdSubLists.parallelStream()
-        .forEach(
-            encounterIdSublist -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp = new ArrayList<>();
-                switch ((AcuwaveDataSourceType) dataSourceType) {
-                  case CLAPP ->
-                      listTemp =
-                          this.getSearchService()
-                              .getBundleData(
-                                  new AcuwaveQuerySuffixBuilder()
-                                      .getUkbRenalReplacementUrineOutput(
-                                          this, encounterIdSublist, CLAPP),
-                                  HttpMethod.GET,
-                                  null);
-                  case PDMS_REPORTING_DB ->
-                      listTemp =
-                          this.getSearchService()
-                              .getBundleData(
-                                  new AcuwaveQuerySuffixBuilder()
-                                      .getUkbRenalReplacementUrineOutput(
-                                          this, encounterIdSublist, PDMS_REPORTING_DB),
-                                  HttpMethod.GET,
-                                  null);
-                }
-                listTemp.forEach(
-                    bundleEntry -> {
-                      if (bundleEntry.getResource().getResourceType() == ResourceType.Observation) {
-                        Observation observation = (Observation) bundleEntry.getResource();
-                        if (observation.hasValueQuantity()) {
-                          // It is possible that two urine output values got the same timestamp.
-                          // If this is the case we try to sum these values up.
-                          String encounterIdentifier =
-                              observation.getEncounter().getIdentifier().getValue();
-                          Date effectiveDateTime =
-                              observation.getEffectiveDateTimeType().getValue();
-                          Double value = observation.getValueQuantity().getValue().doubleValue();
+        .forEach(encounterIdSublist -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp = new ArrayList<>();
+            switch ((AcuwaveDataSourceType) dataSourceType) {
+              case CLAPP ->
+                  listTemp =
+                      this.getSearchService()
+                          .getBundleData(
+                              new AcuwaveQuerySuffixBuilder()
+                                  .getUkbRenalReplacementUrineOutput(
+                                      this, encounterIdSublist, CLAPP),
+                              HttpMethod.GET,
+                              null);
+              case PDMS_REPORTING_DB ->
+                  listTemp =
+                      this.getSearchService()
+                          .getBundleData(
+                              new AcuwaveQuerySuffixBuilder()
+                                  .getUkbRenalReplacementUrineOutput(
+                                      this, encounterIdSublist, PDMS_REPORTING_DB),
+                              HttpMethod.GET,
+                              null);
+            }
+            listTemp.forEach(bundleEntry -> {
+              if (bundleEntry.getResource().getResourceType() == ResourceType.Observation) {
+                Observation observation = (Observation) bundleEntry.getResource();
+                if (observation.hasValueQuantity()) {
+                  // It is possible that two urine output values got the same timestamp.
+                  // If this is the case we try to sum these values up.
+                  String encounterIdentifier =
+                      observation.getEncounter().getIdentifier().getValue();
+                  Date effectiveDateTime = observation.getEffectiveDateTimeType().getValue();
+                  Double value = observation.getValueQuantity().getValue().doubleValue();
 
-                          // The key contains of a combination of encounter id and timestamp of the
-                          // value
-                          Map.Entry<String, Date> key =
-                              new AbstractMap.SimpleEntry<>(encounterIdentifier, effectiveDateTime);
+                  // The key contains of a combination of encounter id and timestamp of the
+                  // value
+                  Map.Entry<String, Date> key =
+                      new AbstractMap.SimpleEntry<>(encounterIdentifier, effectiveDateTime);
 
-                          // If value already exists in the map, sum the values
-                          map.compute(
-                              key,
-                              (k, existingItem) -> {
-                                if (existingItem == null) {
-                                  // Create a new item
-                                  return new CoreBaseDataItem(
-                                      encounterIdentifier,
-                                      observation.getEncounter().getReference(),
-                                      value,
-                                      effectiveDateTime,
-                                      null,
-                                      observation.getId());
-                                } else {
-                                  // Create a new item with updated value
-                                  return new CoreBaseDataItem(
-                                      encounterIdentifier,
-                                      existingItem.episodeId(),
-                                      existingItem.value() + value,
-                                      effectiveDateTime,
-                                      null,
-                                      existingItem.debugKey());
-                                }
-                              });
+                  // If value already exists in the map, sum the values
+                  map.compute(
+                      key,
+                      (k, existingItem) -> {
+                        if (existingItem == null) {
+                          // Create a new item
+                          return new CoreBaseDataItem(
+                              encounterIdentifier,
+                              observation.getEncounter().getReference(),
+                              value,
+                              effectiveDateTime,
+                              null,
+                              observation.getId());
+                        } else {
+                          // Create a new item with updated value
+                          return new CoreBaseDataItem(
+                              encounterIdentifier,
+                              existingItem.episodeId(),
+                              existingItem.value() + value,
+                              effectiveDateTime,
+                              null,
+                              existingItem.debugKey());
                         }
-                      } else {
-                        logWarningForUnexpectedResource(Observation.class, bundleEntry);
-                      }
-                    });
-              } catch (Exception e) {
-                logErrorRetrieval(
-                    "Error while getting and processing the urine output resources: {}", e);
+                      });
+                }
+              } else {
+                logWarningForUnexpectedResource(Observation.class, bundleEntry);
               }
             });
+          } catch (Exception e) {
+            logErrorRetrieval(
+                "Error while getting and processing the urine output resources: {}", e);
+          }
+        });
 
     // add the items from the map to coreBaseDataItems
     coreBaseDataItems.addAll(map.values());
@@ -1466,49 +1410,47 @@ public class AcuwaveDataRetrievalService extends AbstractDataRetrievalService {
         splitList(new ArrayList<>(encounterIds), this.getBatchSize());
 
     encounterIdSublists.parallelStream()
-        .forEach(
-            encounterIdSublist -> {
-              try {
-                List<Bundle.BundleEntryComponent> listTemp = new ArrayList<>();
-                switch ((AcuwaveDataSourceType) dataSourceType) {
-                  case CLAPP ->
-                      listTemp =
-                          this.getSearchService()
-                              .getBundleData(
-                                  new AcuwaveQuerySuffixBuilder()
-                                      .getUkbRenalReplacementStart(this, encounterIdSublist, CLAPP),
-                                  HttpMethod.GET,
-                                  null);
-                  case PDMS_REPORTING_DB ->
-                      listTemp =
-                          this.getSearchService()
-                              .getBundleData(
-                                  new AcuwaveQuerySuffixBuilder()
-                                      .getUkbRenalReplacementStart(
-                                          this, encounterIdSublist, PDMS_REPORTING_DB),
-                                  HttpMethod.GET,
-                                  null);
-                }
-                listTemp.forEach(
-                    bundleEntry -> {
-                      if (bundleEntry.getResource().getResourceType() == ResourceType.Procedure) {
-                        Procedure procedure = (Procedure) bundleEntry.getResource();
-                        coreBaseDataItems.add(
-                            new CoreBaseDataItem(
-                                procedure.getEncounter().getIdentifier().getValue(),
-                                procedure.getEncounter().getReference(),
-                                null,
-                                procedure.getPerformedPeriod().getStart(),
-                                procedure.getPerformedPeriod().getEnd(),
-                                procedure.getId()));
-                      } else {
-                        logWarningForUnexpectedResource(Observation.class, bundleEntry);
-                      }
-                    });
-              } catch (Exception e) {
-                logErrorMessageRenalReplacement(e);
+        .forEach(encounterIdSublist -> {
+          try {
+            List<Bundle.BundleEntryComponent> listTemp = new ArrayList<>();
+            switch ((AcuwaveDataSourceType) dataSourceType) {
+              case CLAPP ->
+                  listTemp =
+                      this.getSearchService()
+                          .getBundleData(
+                              new AcuwaveQuerySuffixBuilder()
+                                  .getUkbRenalReplacementStart(this, encounterIdSublist, CLAPP),
+                              HttpMethod.GET,
+                              null);
+              case PDMS_REPORTING_DB ->
+                  listTemp =
+                      this.getSearchService()
+                          .getBundleData(
+                              new AcuwaveQuerySuffixBuilder()
+                                  .getUkbRenalReplacementStart(
+                                      this, encounterIdSublist, PDMS_REPORTING_DB),
+                              HttpMethod.GET,
+                              null);
+            }
+            listTemp.forEach(bundleEntry -> {
+              if (bundleEntry.getResource().getResourceType() == ResourceType.Procedure) {
+                Procedure procedure = (Procedure) bundleEntry.getResource();
+                coreBaseDataItems.add(
+                    new CoreBaseDataItem(
+                        procedure.getEncounter().getIdentifier().getValue(),
+                        procedure.getEncounter().getReference(),
+                        null,
+                        procedure.getPerformedPeriod().getStart(),
+                        procedure.getPerformedPeriod().getEnd(),
+                        procedure.getId()));
+              } else {
+                logWarningForUnexpectedResource(Observation.class, bundleEntry);
               }
             });
+          } catch (Exception e) {
+            logErrorMessageRenalReplacement(e);
+          }
+        });
     //    renalReplacementModelParameterSetMap.put(START_REPLACEMENT, coreBaseDataItems);
     return new ArrayList<>(coreBaseDataItems);
   }

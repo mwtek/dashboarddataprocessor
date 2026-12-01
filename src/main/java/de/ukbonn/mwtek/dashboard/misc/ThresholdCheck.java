@@ -118,13 +118,12 @@ public class ThresholdCheck {
       case ITEMTYPE_CHART_LIST ->
           ((ChartListItem) rawData)
               .getValues().stream()
-                  .anyMatch(
-                      sublist ->
-                          sublist.stream()
-                              .collect(Collectors.groupingBy(item -> item, Collectors.counting()))
-                              .values()
-                              .stream()
-                              .anyMatch(count -> count > 0 && count < threshold));
+                  .anyMatch(sublist ->
+                      sublist.stream()
+                          .collect(Collectors.groupingBy(item -> item, Collectors.counting()))
+                          .values()
+                          .stream()
+                          .anyMatch(count -> count > 0 && count < threshold));
       default -> false;
     };
   }

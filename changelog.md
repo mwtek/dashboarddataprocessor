@@ -1,3 +1,40 @@
+# Release Notes - Version V0.5.7+update.9
+
+01/December/26
+
+## New Features
+
+<div style='margin-left:30px;'>
+
+* No new features were part of this version.
+
+</div> 
+
+## Improvements
+
+<div style='margin-left:30px;'>
+
+* No improvements were part of this version.
+
+</div> 
+
+## Tasks
+
+<div style='margin-left:30px;'>
+
+* Broad Consents without an end date are now included in bct logic ([#3](https://github.com/mwtek/utilities/pull/3)).
+* Update of important dependencies due to vulnerability issues.
+
+</div>
+
+## Bugs
+
+<div style='margin-left:30px;'>
+
+* No bug fixes were part of this version.
+
+</div> 
+
 # Release Notes - Version V0.5.7+update.8
 
 19/November/26
@@ -1424,5 +1461,4 @@ No bug fixes were part of this version.
 * Cumulative.gender and `cumulative.results` are both excluded if latter one is excluded.
 * NPE when `patient.address` is missing.
 
-</div> </div>
-
+</div> </div> 

@@ -1,0 +1,3 @@
+# Ignore placeholder password in auth helper
+src/main/java/de/ukbonn/mwtek/dashboard/auth/TokenAuthHelper.java:generic-password:54
+src/main/java/de/ukbonn/mwtek/dashboard/auth/TokenAuthHelper.java:generic-password:55

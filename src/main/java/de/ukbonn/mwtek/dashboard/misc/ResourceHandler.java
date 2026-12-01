@@ -110,17 +110,16 @@ public class ResourceHandler {
       ServerTypeEnum serverType) {
     bundleResponse
         .getEntry()
-        .forEach(
-            entry -> {
-              if (entry.getResource() instanceof Observation obs) {
-                // Filtering of canceled / entered-in-error resources
-                if (isObservationStatusValid(obs)) {
-                  storeObservationPatientKeys(
-                      removeNotNeededAttributes(obs), patientIds, encounterIds, serverType);
-                  observations.add(obs);
-                }
-              }
-            });
+        .forEach(entry -> {
+          if (entry.getResource() instanceof Observation obs) {
+            // Filtering of canceled / entered-in-error resources
+            if (isObservationStatusValid(obs)) {
+              storeObservationPatientKeys(
+                  removeNotNeededAttributes(obs), patientIds, encounterIds, serverType);
+              observations.add(obs);
+            }
+          }
+        });
   }
 
   /** Filtering of canceled + entered-in-error observations. */
@@ -253,13 +252,12 @@ public class ResourceHandler {
       ServerTypeEnum serverType) {
     currentBundle
         .getEntry()
-        .forEach(
-            entry -> {
-              if (entry.getResource() instanceof Condition cond) {
-                storeConditionPatientKeys(cond, outputPatientIds, outputEncounterIds, serverType);
-                conditions.add(removeNotNeededAttributes(cond));
-              }
-            });
+        .forEach(entry -> {
+          if (entry.getResource() instanceof Condition cond) {
+            storeConditionPatientKeys(cond, outputPatientIds, outputEncounterIds, serverType);
+            conditions.add(removeNotNeededAttributes(cond));
+          }
+        });
   }
 
   /**
@@ -375,14 +373,13 @@ public class ResourceHandler {
       ServerTypeEnum serverType) {
     currentBundle
         .getEntry()
-        .forEach(
-            entry -> {
-              if (entry.getResource() instanceof Condition cond) {
-                listConditions.add(cond);
-              } else if (entry.getResource() instanceof Encounter enc) {
-                listEncounters.add(enc);
-              }
-            });
+        .forEach(entry -> {
+          if (entry.getResource() instanceof Condition cond) {
+            listConditions.add(cond);
+          } else if (entry.getResource() instanceof Encounter enc) {
+            listEncounters.add(enc);
+          }
+        });
   }
 
   /**
@@ -410,40 +407,36 @@ public class ResourceHandler {
     // To simplify the queries and for faster access, we store the primary key of the condition
     // resource in a map and reference the latter.
     Map<String, Condition> conditionMap = new HashMap<>();
-    listConditions.forEach(
-        cond -> {
-          if (cond.getIdElement().hasIdPart()) {
-            conditionMap.put(cond.getIdElement().getIdPart(), cond);
-          }
-        });
+    listConditions.forEach(cond -> {
+      if (cond.getIdElement().hasIdPart()) {
+        conditionMap.put(cond.getIdElement().getIdPart(), cond);
+      }
+    });
 
     // Iterate over all encounter resources and set the encounter reference in all condition
     // resources that handle disease-positive diagnoses.
-    listEncounters.forEach(
-        enc -> {
-          if (enc.hasDiagnosis()) {
-            enc.getDiagnosis()
-                .forEach(
-                    diagComp -> {
-                      String condRefId = extractReferenceId(diagComp.getCondition());
-                      // Detection of the disease-positive diagnosis, which are part of the
-                      // condition map.
-                      if (diagComp.hasCondition()
-                          && diagComp.getCondition().hasReference()
-                          && conditionMap.containsKey(condRefId)) {
-                        Condition cond = conditionMap.get(condRefId);
-                        // Setting of the encounter reference in the condition resource.
-                        if (enc.getIdElement().hasIdPart()) {
-                          Reference encounterReference =
-                              new Reference("Encounter/" + enc.getIdElement().getIdPart());
-                          cond.setEncounter(encounterReference);
-                          storeConditionPatientKeys(
-                              cond, outputPatientIds, outputEncounterIds, serverType);
-                        }
-                      }
-                    });
-          }
-        });
+    listEncounters.forEach(enc -> {
+      if (enc.hasDiagnosis()) {
+        enc.getDiagnosis()
+            .forEach(diagComp -> {
+              String condRefId = extractReferenceId(diagComp.getCondition());
+              // Detection of the disease-positive diagnosis, which are part of the
+              // condition map.
+              if (diagComp.hasCondition()
+                  && diagComp.getCondition().hasReference()
+                  && conditionMap.containsKey(condRefId)) {
+                Condition cond = conditionMap.get(condRefId);
+                // Setting of the encounter reference in the condition resource.
+                if (enc.getIdElement().hasIdPart()) {
+                  Reference encounterReference =
+                      new Reference("Encounter/" + enc.getIdElement().getIdPart());
+                  cond.setEncounter(encounterReference);
+                  storeConditionPatientKeys(cond, outputPatientIds, outputEncounterIds, serverType);
+                }
+              }
+            });
+      }
+    });
   }
 
   public static List<CoreBaseDataItem> extractCoreBaseDataOfFacilityEncounters(
@@ -494,29 +487,26 @@ public class ResourceHandler {
                     Boolean::logicalOr));
 
     facilityContacts.parallelStream()
-        .forEach(
-            x -> {
-              if (!x.hasIdentifier()) {
-                return;
-              }
-              x.getIdentifier().stream()
-                  .filter(y -> y.hasUse() && y.getUse() == IdentifierUse.OFFICIAL)
-                  .findFirst()
-                  .ifPresent(
-                      identifier -> {
-                        boolean currentlyOnIcu =
-                            currentlyOnIcuByCaseId.getOrDefault(x.getCaseId(), false);
+        .forEach(x -> {
+          if (!x.hasIdentifier()) {
+            return;
+          }
+          x.getIdentifier().stream()
+              .filter(y -> y.hasUse() && y.getUse() == IdentifierUse.OFFICIAL)
+              .findFirst()
+              .ifPresent(identifier -> {
+                boolean currentlyOnIcu = currentlyOnIcuByCaseId.getOrDefault(x.getCaseId(), false);
 
-                        coreBaseDataItems.add(
-                            new CoreBaseDataItem(
-                                identifier.getValue(),
-                                null,
-                                currentlyOnIcu ? 1.0 : 0.0,
-                                x.getPeriod().getStart(),
-                                x.getPeriod().getEnd(),
-                                x.getId()));
-                      });
-            });
+                coreBaseDataItems.add(
+                    new CoreBaseDataItem(
+                        identifier.getValue(),
+                        null,
+                        currentlyOnIcu ? 1.0 : 0.0,
+                        x.getPeriod().getStart(),
+                        x.getPeriod().getEnd(),
+                        x.getId()));
+              });
+        });
 
     return new ArrayList<>(coreBaseDataItems);
   }
@@ -529,11 +519,9 @@ public class ResourceHandler {
       ServerTypeEnum serverType) {
     currentBundle
         .getEntry()
-        .forEach(
-            entry -> {
-              addValidConsentEntries(
-                  consents, encountersOutput, outputPatientIds, serverType, entry);
-            });
+        .forEach(entry -> {
+          addValidConsentEntries(consents, encountersOutput, outputPatientIds, serverType, entry);
+        });
   }
 
   /**
@@ -697,14 +685,13 @@ public class ResourceHandler {
     // Filter relevant UkbEncounters
     List<MiiEncounter> encountersDeceased =
         miiEncounters.stream()
-            .filter(
-                encounter -> {
-                  DateTimeType deceasedDate = deceasedPatientsMap.get(encounter.getPatientId());
-                  return deceasedDate != null
-                      && encounter.isFacilityContact()
-                      && encounter.hasPeriod()
-                      && DateTools.isWithinPeriod(deceasedDate.getValue(), encounter.getPeriod());
-                })
+            .filter(encounter -> {
+              DateTimeType deceasedDate = deceasedPatientsMap.get(encounter.getPatientId());
+              return deceasedDate != null
+                  && encounter.isFacilityContact()
+                  && encounter.hasPeriod()
+                  && DateTools.isWithinPeriod(deceasedDate.getValue(), encounter.getPeriod());
+            })
             .toList();
 
     encountersDeceased.forEach(ResourceHandler::addDischargeDispositionDeadToEncounter);

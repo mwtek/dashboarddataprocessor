@@ -257,43 +257,42 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
     List<List<String>> encounterIdSubsets =
         splitList(new ArrayList<>(encounterCaseIds), this.getBatchSize());
     encounterIdSubsets.parallelStream()
-        .forEach(
-            subList -> {
-              var initialBundle = new Bundle();
-              try {
-                HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
-                boolean useGet = httpMethod.equals(GET);
-                initialBundle =
-                    this.getSearchService()
-                        .getInitialBundle(
-                            fhirServerQuerySuffixBuilder.getObservations(
-                                this, dataItemContext, loincCodes, subList, useGet),
-                            httpMethod,
-                            ResourceType.Observation.name());
+        .forEach(subList -> {
+          var initialBundle = new Bundle();
+          try {
+            HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
+            boolean useGet = httpMethod.equals(GET);
+            initialBundle =
+                this.getSearchService()
+                    .getInitialBundle(
+                        fhirServerQuerySuffixBuilder.getObservations(
+                            this, dataItemContext, loincCodes, subList, useGet),
+                        httpMethod,
+                        ResourceType.Observation.name());
 
-                processObservationBundle(
-                    initialBundle,
-                    observations,
-                    filteredObservations,
-                    dataItemContext,
-                    qualitativeLabCodesSettings);
+            processObservationBundle(
+                initialBundle,
+                observations,
+                filteredObservations,
+                dataItemContext,
+                qualitativeLabCodesSettings);
 
-                while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
-                  initialBundle =
-                      this.getSearchService()
-                          .getBundlePart(
-                              getNextUrl(fhirServerRestConfiguration, initialBundle), httpMethod);
-                  processObservationBundle(
-                      initialBundle,
-                      observations,
-                      filteredObservations,
-                      dataItemContext,
-                      qualitativeLabCodesSettings);
-                }
-              } catch (Exception e) {
-                logErrorRetrieval("Condition", e);
-              }
-            });
+            while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
+              initialBundle =
+                  this.getSearchService()
+                      .getBundlePart(
+                          getNextUrl(fhirServerRestConfiguration, initialBundle), httpMethod);
+              processObservationBundle(
+                  initialBundle,
+                  observations,
+                  filteredObservations,
+                  dataItemContext,
+                  qualitativeLabCodesSettings);
+            }
+          } catch (Exception e) {
+            logErrorRetrieval("Condition", e);
+          }
+        });
 
     log.debug(
         "{} observations resources got filtered because no positive value was found.",
@@ -421,21 +420,20 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
         splitList(new ArrayList<>(encounterCaseIds), this.getBatchSize());
 
     encounterIdSubsets.parallelStream()
-        .forEach(
-            subList -> {
-              try {
-                Bundle firstPage =
-                    fetchInitialConditionsBundle(subList, isUseEncounterConditionReference);
-                forEachBundlePage(
-                    firstPage,
-                    page ->
-                        processConditionBundle(
-                            page, setConditions, filteredConditions, dataItemContext));
+        .forEach(subList -> {
+          try {
+            Bundle firstPage =
+                fetchInitialConditionsBundle(subList, isUseEncounterConditionReference);
+            forEachBundlePage(
+                firstPage,
+                page ->
+                    processConditionBundle(
+                        page, setConditions, filteredConditions, dataItemContext));
 
-              } catch (Exception e) {
-                logErrorRetrieval("Condition", e);
-              }
-            });
+          } catch (Exception e) {
+            logErrorRetrieval("Condition", e);
+          }
+        });
 
     // Add condition.encounter references by encounter.diagnosis references if activated
     if (isUseEncounterConditionReference) {
@@ -527,30 +525,29 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
     List<List<String>> patientIdSublists = splitList(patientIdList, this.getBatchSize());
 
     AtomicInteger counter = new AtomicInteger(0);
-    patientIdSublists.forEach(
-        patientSubList -> {
-          logStatusDataRetrievalParallel(
-              patientIdList.size(), counter.getAndIncrement(), FHIRAllTypes.PATIENT.getDisplay());
+    patientIdSublists.forEach(patientSubList -> {
+      logStatusDataRetrievalParallel(
+          patientIdList.size(), counter.getAndIncrement(), FHIRAllTypes.PATIENT.getDisplay());
 
-          HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
-          if (httpMethod.equals(GET)) {
-            reqBundleEntry =
-                this.getSearchService()
-                    .getBundleData(
-                        fhirServerQuerySuffixBuilder.getPatients(this, patientSubList),
-                        GET,
-                        ResourceType.Patient.name());
-          } else if (httpMethod.equals(POST)) {
-            reqBundleEntry =
-                this.getSearchService()
-                    .getBundleData(
-                        fhirServerQuerySuffixBuilder.getPatientsPost(this, patientSubList),
-                        POST,
-                        ResourceType.Patient.name());
-          }
+      HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
+      if (httpMethod.equals(GET)) {
+        reqBundleEntry =
+            this.getSearchService()
+                .getBundleData(
+                    fhirServerQuerySuffixBuilder.getPatients(this, patientSubList),
+                    GET,
+                    ResourceType.Patient.name());
+      } else if (httpMethod.equals(POST)) {
+        reqBundleEntry =
+            this.getSearchService()
+                .getBundleData(
+                    fhirServerQuerySuffixBuilder.getPatientsPost(this, patientSubList),
+                    POST,
+                    ResourceType.Patient.name());
+      }
 
-          handlePatientRessource(reqBundleEntry, setPatients);
-        });
+      handlePatientRessource(reqBundleEntry, setPatients);
+    });
     return new ArrayList<>(setPatients);
   }
 
@@ -576,30 +573,28 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
     // Parallel query for each year since cut-off-year till the current year
     IntStream.rangeClosed(cutoffYear, currentYear)
         .parallel()
-        .forEach(
-            year -> {
-              var initialBundle = new Bundle();
-              try {
-                initialBundle =
-                    this.getSearchService()
-                        .getInitialBundle(
-                            fhirServerQuerySuffixBuilder.getPatients(this, year),
-                            GET,
-                            ResourceType.Patient.name());
-                handlePatientRessource(initialBundle, patientsOutput);
+        .forEach(year -> {
+          var initialBundle = new Bundle();
+          try {
+            initialBundle =
+                this.getSearchService()
+                    .getInitialBundle(
+                        fhirServerQuerySuffixBuilder.getPatients(this, year),
+                        GET,
+                        ResourceType.Patient.name());
+            handlePatientRessource(initialBundle, patientsOutput);
 
-                // Handle pagination for additional pages of patient resources
-                while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
-                  initialBundle =
-                      this.getSearchService()
-                          .getBundlePart(
-                              getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
-                  handlePatientRessource(initialBundle, patientsOutput);
-                }
-              } catch (Exception e) {
-                logErrorRetrieval("Patient query for calendar year " + year, e);
-              }
-            });
+            // Handle pagination for additional pages of patient resources
+            while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
+              initialBundle =
+                  this.getSearchService()
+                      .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
+              handlePatientRessource(initialBundle, patientsOutput);
+            }
+          } catch (Exception e) {
+            logErrorRetrieval("Patient query for calendar year " + year, e);
+          }
+        });
 
     // The patient ids will be the input filter of further calls in the pipeline
     patientIds =
@@ -632,36 +627,35 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
 
     AtomicInteger counter = new AtomicInteger(0);
 
-    patientIdSublists.forEach(
-        patientSubList -> {
-          var initialBundle = new Bundle();
-          logStatusDataRetrievalParallel(
-              patientIdList.size(), counter.getAndIncrement(), FHIRAllTypes.PATIENT.getDisplay());
+    patientIdSublists.forEach(patientSubList -> {
+      var initialBundle = new Bundle();
+      logStatusDataRetrievalParallel(
+          patientIdList.size(), counter.getAndIncrement(), FHIRAllTypes.PATIENT.getDisplay());
 
-          HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
-          if (httpMethod.equals(GET)) {
-            initialBundle =
-                this.getSearchService()
-                    .getInitialBundle(
-                        fhirServerQuerySuffixBuilder.getPatients(this, patientSubList), GET, null);
-          } else if (httpMethod.equals(POST)) {
-            initialBundle =
-                this.getSearchService()
-                    .getInitialBundle(
-                        fhirServerQuerySuffixBuilder.getPatientsPost(this, patientSubList),
-                        POST,
-                        ResourceType.Patient.name());
-          }
-          handlePatientRessource(initialBundle, setPatients);
+      HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
+      if (httpMethod.equals(GET)) {
+        initialBundle =
+            this.getSearchService()
+                .getInitialBundle(
+                    fhirServerQuerySuffixBuilder.getPatients(this, patientSubList), GET, null);
+      } else if (httpMethod.equals(POST)) {
+        initialBundle =
+            this.getSearchService()
+                .getInitialBundle(
+                    fhirServerQuerySuffixBuilder.getPatientsPost(this, patientSubList),
+                    POST,
+                    ResourceType.Patient.name());
+      }
+      handlePatientRessource(initialBundle, setPatients);
 
-          // Handle pagination for additional pages of patient resources
-          while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
-            initialBundle =
-                this.getSearchService()
-                    .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
-            handlePatientRessource(initialBundle, setPatients);
-          }
-        });
+      // Handle pagination for additional pages of patient resources
+      while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
+        initialBundle =
+            this.getSearchService()
+                .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
+        handlePatientRessource(initialBundle, setPatients);
+      }
+    });
     return new ArrayList<>(setPatients);
   }
 
@@ -682,36 +676,35 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
 
     AtomicInteger counter = new AtomicInteger(0);
 
-    patientIdSublists.forEach(
-        patientSubList -> {
-          var initialBundle = new Bundle();
-          logStatusDataRetrievalParallel(
-              patientIdList.size(), counter.getAndIncrement(), FHIRAllTypes.PATIENT.getDisplay());
+    patientIdSublists.forEach(patientSubList -> {
+      var initialBundle = new Bundle();
+      logStatusDataRetrievalParallel(
+          patientIdList.size(), counter.getAndIncrement(), FHIRAllTypes.PATIENT.getDisplay());
 
-          HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
-          if (httpMethod.equals(GET)) {
-            initialBundle =
-                this.getSearchService()
-                    .getInitialBundle(
-                        fhirServerQuerySuffixBuilder.getPatients(this, patientSubList), GET, null);
-          } else if (httpMethod.equals(POST)) {
-            initialBundle =
-                this.getSearchService()
-                    .getInitialBundle(
-                        fhirServerQuerySuffixBuilder.getPatientsPost(this, patientSubList),
-                        POST,
-                        ResourceType.Patient.name());
-          }
-          handlePatientRessource(initialBundle, setPatients);
+      HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
+      if (httpMethod.equals(GET)) {
+        initialBundle =
+            this.getSearchService()
+                .getInitialBundle(
+                    fhirServerQuerySuffixBuilder.getPatients(this, patientSubList), GET, null);
+      } else if (httpMethod.equals(POST)) {
+        initialBundle =
+            this.getSearchService()
+                .getInitialBundle(
+                    fhirServerQuerySuffixBuilder.getPatientsPost(this, patientSubList),
+                    POST,
+                    ResourceType.Patient.name());
+      }
+      handlePatientRessource(initialBundle, setPatients);
 
-          // Handle pagination for additional pages of patient resources
-          while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
-            initialBundle =
-                this.getSearchService()
-                    .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
-            handlePatientRessource(initialBundle, setPatients);
-          }
-        });
+      // Handle pagination for additional pages of patient resources
+      while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
+        initialBundle =
+            this.getSearchService()
+                .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
+        handlePatientRessource(initialBundle, setPatients);
+      }
+    });
     return new ArrayList<>(setPatients);
   }
 
@@ -748,59 +741,57 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
       // TODO Maybe remove IMP + date filter in the fhir search query and do this on code base;
       // could speed up a lot
       patientIdSublists.parallelStream()
-          .forEach(
-              pidSubList -> {
-                var initialBundle = new Bundle();
-                logStatusDataRetrievalSequential(
-                    0, counter.getAndIncrement(), FHIRAllTypes.ENCOUNTER.getDisplay());
+          .forEach(pidSubList -> {
+            var initialBundle = new Bundle();
+            logStatusDataRetrievalSequential(
+                0, counter.getAndIncrement(), FHIRAllTypes.ENCOUNTER.getDisplay());
 
-                HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
-                if (httpMethod.equals(GET)) {
-                  initialBundle =
-                      this.getSearchService()
-                          .getInitialBundle(
-                              fhirServerQuerySuffixBuilder.getEncounters(
-                                  this,
-                                  pidSubList,
-                                  dataItemContext,
-                                  false,
-                                  getKickOffDateStringFormat(dataItemContext)),
-                              GET,
-                              ResourceType.Encounter.name());
-                } else if (httpMethod.equals(POST)) {
-                  initialBundle =
-                      this.getSearchService()
-                          .getInitialBundle(
-                              fhirServerQuerySuffixBuilder.getEncountersPost(
-                                  this,
-                                  pidSubList,
-                                  dataItemContext,
-                                  getKickOffDateStringFormat(dataItemContext)),
-                              POST,
-                              ResourceType.Encounter.name());
-                }
-                processEncounterBundle(
-                    initialBundle,
-                    encounters,
-                    icuLocationIdsServiceProvider,
-                    serviceProviderIdentifierFound,
-                    dataItemContext,
-                    getCustomGlobalConfiguration().getUseOutpatientEncounterWithStatusUnknown());
-                // Handle pagination for additional pages of encounter resources
-                while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
-                  initialBundle =
-                      this.getSearchService()
-                          .getBundlePart(
-                              getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
-                  processEncounterBundle(
-                      initialBundle,
-                      encounters,
-                      icuLocationIdsServiceProvider,
-                      serviceProviderIdentifierFound,
-                      dataItemContext,
-                      getCustomGlobalConfiguration().getUseOutpatientEncounterWithStatusUnknown());
-                }
-              });
+            HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
+            if (httpMethod.equals(GET)) {
+              initialBundle =
+                  this.getSearchService()
+                      .getInitialBundle(
+                          fhirServerQuerySuffixBuilder.getEncounters(
+                              this,
+                              pidSubList,
+                              dataItemContext,
+                              false,
+                              getKickOffDateStringFormat(dataItemContext)),
+                          GET,
+                          ResourceType.Encounter.name());
+            } else if (httpMethod.equals(POST)) {
+              initialBundle =
+                  this.getSearchService()
+                      .getInitialBundle(
+                          fhirServerQuerySuffixBuilder.getEncountersPost(
+                              this,
+                              pidSubList,
+                              dataItemContext,
+                              getKickOffDateStringFormat(dataItemContext)),
+                          POST,
+                          ResourceType.Encounter.name());
+            }
+            processEncounterBundle(
+                initialBundle,
+                encounters,
+                icuLocationIdsServiceProvider,
+                serviceProviderIdentifierFound,
+                dataItemContext,
+                getCustomGlobalConfiguration().getUseOutpatientEncounterWithStatusUnknown());
+            // Handle pagination for additional pages of encounter resources
+            while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
+              initialBundle =
+                  this.getSearchService()
+                      .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
+              processEncounterBundle(
+                  initialBundle,
+                  encounters,
+                  icuLocationIdsServiceProvider,
+                  serviceProviderIdentifierFound,
+                  dataItemContext,
+                  getCustomGlobalConfiguration().getUseOutpatientEncounterWithStatusUnknown());
+            }
+          });
       return new ArrayList<>(encounters);
     }
 
@@ -815,29 +806,27 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
         splitList(new ArrayList<>(patientIds), this.getBatchSize());
 
     // Process each patient sublist in parallel
-    patientIdSublists.forEach(
-        patientIdSublist -> {
-          try {
-            // Process a single sublist of patient IDs
-            processSublist(
-                patientIdSublist,
-                dataItemContext,
-                encounterSet,
-                overallTotal,
-                icuLocationIdsServiceProvider,
-                serviceProviderIdentifierFound,
-                getCustomGlobalConfiguration().getUseOutpatientEncounterWithStatusUnknown());
-          } catch (Exception e) {
-            // Log any errors encountered while processing the sublist
-            log.error(
-                "Error processing patient sublist {}: {}", patientIdSublist, e.getMessage(), e);
-          }
-          // Log progress after processing each sublist
-          logStatusDataRetrievalParallel(
-              patientIds.size(),
-              countProcessedEncounter.getAndIncrement(),
-              FHIRAllTypes.ENCOUNTER.getDisplay());
-        });
+    patientIdSublists.forEach(patientIdSublist -> {
+      try {
+        // Process a single sublist of patient IDs
+        processSublist(
+            patientIdSublist,
+            dataItemContext,
+            encounterSet,
+            overallTotal,
+            icuLocationIdsServiceProvider,
+            serviceProviderIdentifierFound,
+            getCustomGlobalConfiguration().getUseOutpatientEncounterWithStatusUnknown());
+      } catch (Exception e) {
+        // Log any errors encountered while processing the sublist
+        log.error("Error processing patient sublist {}: {}", patientIdSublist, e.getMessage(), e);
+      }
+      // Log progress after processing each sublist
+      logStatusDataRetrievalParallel(
+          patientIds.size(),
+          countProcessedEncounter.getAndIncrement(),
+          FHIRAllTypes.ENCOUNTER.getDisplay());
+    });
 
     // Log the total and successfully retrieved encounters
     if (overallTotal.get() != 0)
@@ -870,39 +859,38 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
     // The encounter data retrieval needs to be done one-by-one since each pid will have an
     // individual date.
     AtomicInteger counter = new AtomicInteger(0);
-    pidTimestampMap.forEach(
-        (pid, timestamp) -> {
-          var initialBundle = new Bundle();
-          logStatusDataRetrievalSequential(
-              0, counter.getAndIncrement(), FHIRAllTypes.ENCOUNTER.getDisplay());
+    pidTimestampMap.forEach((pid, timestamp) -> {
+      var initialBundle = new Bundle();
+      logStatusDataRetrievalSequential(
+          0, counter.getAndIncrement(), FHIRAllTypes.ENCOUNTER.getDisplay());
 
-          HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
-          if (httpMethod.equals(GET)) {
-            initialBundle =
-                this.getSearchService()
-                    .getInitialBundle(
-                        fhirServerQuerySuffixBuilder.getEncounters(
-                            this, List.of(pid), ACRIBIS, false, dateToFhirSearchSyntax(timestamp)),
-                        GET,
-                        ResourceType.Encounter.name());
-          } else if (httpMethod.equals(POST)) {
-            initialBundle =
-                this.getSearchService()
-                    .getInitialBundle(
-                        fhirServerQuerySuffixBuilder.getEncountersPost(
-                            this, List.of(pid), ACRIBIS, dateToFhirSearchSyntax(timestamp)),
-                        POST,
-                        ResourceType.Encounter.name());
-          }
-          handleEncountersByContext(initialBundle, ACRIBIS, encounters);
-          // Handle pagination for additional pages of encounter resources
-          while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
-            initialBundle =
-                this.getSearchService()
-                    .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
-            handleEncountersByContext(initialBundle, ACRIBIS, encounters);
-          }
-        });
+      HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
+      if (httpMethod.equals(GET)) {
+        initialBundle =
+            this.getSearchService()
+                .getInitialBundle(
+                    fhirServerQuerySuffixBuilder.getEncounters(
+                        this, List.of(pid), ACRIBIS, false, dateToFhirSearchSyntax(timestamp)),
+                    GET,
+                    ResourceType.Encounter.name());
+      } else if (httpMethod.equals(POST)) {
+        initialBundle =
+            this.getSearchService()
+                .getInitialBundle(
+                    fhirServerQuerySuffixBuilder.getEncountersPost(
+                        this, List.of(pid), ACRIBIS, dateToFhirSearchSyntax(timestamp)),
+                    POST,
+                    ResourceType.Encounter.name());
+      }
+      handleEncountersByContext(initialBundle, ACRIBIS, encounters);
+      // Handle pagination for additional pages of encounter resources
+      while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
+        initialBundle =
+            this.getSearchService()
+                .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
+        handleEncountersByContext(initialBundle, ACRIBIS, encounters);
+      }
+    });
     return new ArrayList<>(encounters);
   }
 
@@ -910,25 +898,24 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
       Bundle initialBundle, DataItemContext dataItemContext, Set<MiiEncounter> encounters) {
     initialBundle
         .getEntry()
-        .forEach(
-            bundleEntry -> {
-              // We just need the 'Einrichtungskontakt' resources
-              if (bundleEntry.getResource() instanceof Encounter encounter) {
-                MiiEncounter miiEncounter = (MiiEncounter) ResourceConverter.convert(encounter);
-                // encounter needs to be valid, facility contact and inpatient or post-stationary
-                if (miiEncounter.isEncounterStatusValid()) {
-                  // By default, add but maybe check other conditions based on context.
-                  boolean shouldAdd =
-                      switch (dataItemContext) {
-                        case ACRIBIS -> isEncounterInpatientFacilityContact(miiEncounter);
-                        default -> true;
-                      };
-                  if (shouldAdd) {
-                    encounters.add(miiEncounter);
-                  }
-                }
+        .forEach(bundleEntry -> {
+          // We just need the 'Einrichtungskontakt' resources
+          if (bundleEntry.getResource() instanceof Encounter encounter) {
+            MiiEncounter miiEncounter = (MiiEncounter) ResourceConverter.convert(encounter);
+            // encounter needs to be valid, facility contact and inpatient or post-stationary
+            if (miiEncounter.isEncounterStatusValid()) {
+              // By default, add but maybe check other conditions based on context.
+              boolean shouldAdd =
+                  switch (dataItemContext) {
+                    case ACRIBIS -> isEncounterInpatientFacilityContact(miiEncounter);
+                    default -> true;
+                  };
+              if (shouldAdd) {
+                encounters.add(miiEncounter);
               }
-            });
+            }
+          }
+        });
   }
 
   private void processSublist(
@@ -1006,31 +993,29 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
     // Process each entry in the bundle
     bundle
         .getEntry()
-        .forEach(
-            bundleEntry -> {
-              if (bundleEntry.getResource() instanceof Encounter encounter) {
-                MiiEncounter miiEncounter =
-                    (MiiEncounter) ResourceConverter.convert(removeNotNeededAttributes(encounter));
-                updateEncounterStatusIfNeeded(
-                    useOutpatientEncounterWithStatusUnknown, miiEncounter);
-                // Filtering of canceled / entered-in-error encounters
-                if (miiEncounter.isEncounterStatusValid()) {
-                  // For acribis we just need inpatient cases
-                  switch (dataItemContext) {
-                    case ACRIBIS -> {
-                      if (!miiEncounter.isFacilityContact() && !miiEncounter.isCaseClassInpatient())
-                        return;
-                    }
-                    case KIDS_RADAR -> {
-                      if (!miiEncounter.isCaseClassInpatient()) return;
-                    }
-                  }
-                  encounterSet.add(miiEncounter);
-                  processEncounterLocations(
-                      encounter, icuLocationIdsServiceProvider, serviceProviderIdentifierFound);
+        .forEach(bundleEntry -> {
+          if (bundleEntry.getResource() instanceof Encounter encounter) {
+            MiiEncounter miiEncounter =
+                (MiiEncounter) ResourceConverter.convert(removeNotNeededAttributes(encounter));
+            updateEncounterStatusIfNeeded(useOutpatientEncounterWithStatusUnknown, miiEncounter);
+            // Filtering of canceled / entered-in-error encounters
+            if (miiEncounter.isEncounterStatusValid()) {
+              // For acribis we just need inpatient cases
+              switch (dataItemContext) {
+                case ACRIBIS -> {
+                  if (!miiEncounter.isFacilityContact() && !miiEncounter.isCaseClassInpatient())
+                    return;
+                }
+                case KIDS_RADAR -> {
+                  if (!miiEncounter.isCaseClassInpatient()) return;
                 }
               }
-            });
+              encounterSet.add(miiEncounter);
+              processEncounterLocations(
+                  encounter, icuLocationIdsServiceProvider, serviceProviderIdentifierFound);
+            }
+          }
+        });
   }
 
   /**
@@ -1065,14 +1050,13 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
         .map(Condition.class::cast)
         .peek(ResourceHandler::removeNotNeededAttributes)
         .map(c -> (MiiCondition) ResourceConverter.convert(c))
-        .forEach(
-            ukb -> {
-              if (isNeeded.test(ukb)) {
-                conditions.add(ukb);
-              } else {
-                filteredConditions.incrementAndGet();
-              }
-            });
+        .forEach(ukb -> {
+          if (isNeeded.test(ukb)) {
+            conditions.add(ukb);
+          } else {
+            filteredConditions.incrementAndGet();
+          }
+        });
   }
 
   private Predicate<MiiCondition> isConditionNeededForContext(DataItemContext dataItemContext) {
@@ -1106,15 +1090,14 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
         .map(Observation.class::cast)
         .peek(ResourceHandler::removeNotNeededAttributes)
         .map(c -> (MiiObservation) ResourceConverter.convert(c))
-        .forEach(
-            ukb -> {
-              if (ObservationFilter.isObservationValueGivenType(
-                  ukb, DashboardLogicFixedValues.POSITIVE, qualitativeLabCodesSettings)) {
-                observations.add(ukb);
-              } else {
-                filteredConditions.incrementAndGet();
-              }
-            });
+        .forEach(ukb -> {
+          if (ObservationFilter.isObservationValueGivenType(
+              ukb, DashboardLogicFixedValues.POSITIVE, qualitativeLabCodesSettings)) {
+            observations.add(ukb);
+          } else {
+            filteredConditions.incrementAndGet();
+          }
+        });
   }
 
   private void processEncounterLocations(
@@ -1124,15 +1107,13 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
     // Extract location references from the encounter
     encounter
         .getLocation()
-        .forEach(
-            locEntry -> {
-              if (locEntry.hasLocation() && locEntry.getLocation().hasReference()) {
-                locationIds.add(extractIdFromReference(locEntry.getLocation()));
-              } else {
-                log.warn(
-                    "Unable to extract location reference for encounter {}", encounter.getId());
-              }
-            });
+        .forEach(locEntry -> {
+          if (locEntry.hasLocation() && locEntry.getLocation().hasReference()) {
+            locationIds.add(extractIdFromReference(locEntry.getLocation()));
+          } else {
+            log.warn("Unable to extract location reference for encounter {}", encounter.getId());
+          }
+        });
 
     // Add a dummy ICU location if ICU status is flagged by other attributes
     addIcuDummyLocationDueOtherCriteria(
@@ -1162,78 +1143,75 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
     List<List<String>> patientIdSublists = splitList(patientIdList, this.getBatchSize());
 
     patientIdSublists.parallelStream()
-        .forEach(
-            patientIdSublist -> {
-              var initialBundle = new Bundle();
-              var totalBundle = new Bundle();
-              HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
-              if (httpMethod.equals(
-                  GET)) { // Ask the total count to track if in the end the numbers are the same
-                totalBundle =
-                    this.getSearchService()
-                        .getInitialBundle(
-                            fhirServerQuerySuffixBuilder.getProcedures(
-                                this,
-                                patientIdSublist,
-                                null,
-                                fhirSearchConfiguration.getProcedureCodesSystemUrl(),
-                                true,
-                                null,
-                                dataItemContext),
-                            GET,
-                            null);
-                initialBundle =
-                    this.getSearchService()
-                        .getInitialBundle(
-                            fhirServerQuerySuffixBuilder.getProcedures(
-                                this,
-                                patientIdSublist,
-                                null,
-                                fhirSearchConfiguration.getProcedureCodesSystemUrl(),
-                                false,
-                                null,
-                                dataItemContext),
-                            GET,
-                            null);
-                log.debug("Procedures found for this part bundle: {}", totalBundle.getTotal());
-              } else if (httpMethod.equals(POST)) {
-                initialBundle =
-                    this.getSearchService()
-                        .getInitialBundle(
-                            fhirServerQuerySuffixBuilder.getProceduresPost(
-                                this,
-                                patientIdSublist,
-                                null,
-                                fhirSearchConfiguration.getProcedureCodesSystemUrl(),
-                                dataItemContext),
-                            POST,
-                            ResourceType.Procedure.name());
-                log.debug(
-                    "Initial procedures found for this part bundle: {}",
-                    initialBundle.getEntry().size());
-              }
-              overallTotal.addAndGet(totalBundle.getTotal());
+        .forEach(patientIdSublist -> {
+          var initialBundle = new Bundle();
+          var totalBundle = new Bundle();
+          HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
+          if (httpMethod.equals(
+              GET)) { // Ask the total count to track if in the end the numbers are the same
+            totalBundle =
+                this.getSearchService()
+                    .getInitialBundle(
+                        fhirServerQuerySuffixBuilder.getProcedures(
+                            this,
+                            patientIdSublist,
+                            null,
+                            fhirSearchConfiguration.getProcedureCodesSystemUrl(),
+                            true,
+                            null,
+                            dataItemContext),
+                        GET,
+                        null);
+            initialBundle =
+                this.getSearchService()
+                    .getInitialBundle(
+                        fhirServerQuerySuffixBuilder.getProcedures(
+                            this,
+                            patientIdSublist,
+                            null,
+                            fhirSearchConfiguration.getProcedureCodesSystemUrl(),
+                            false,
+                            null,
+                            dataItemContext),
+                        GET,
+                        null);
+            log.debug("Procedures found for this part bundle: {}", totalBundle.getTotal());
+          } else if (httpMethod.equals(POST)) {
+            initialBundle =
+                this.getSearchService()
+                    .getInitialBundle(
+                        fhirServerQuerySuffixBuilder.getProceduresPost(
+                            this,
+                            patientIdSublist,
+                            null,
+                            fhirSearchConfiguration.getProcedureCodesSystemUrl(),
+                            dataItemContext),
+                        POST,
+                        ResourceType.Procedure.name());
+            log.debug(
+                "Initial procedures found for this part bundle: {}",
+                initialBundle.getEntry().size());
+          }
+          overallTotal.addAndGet(totalBundle.getTotal());
 
-              // Collecting the encounter resources
-              initialBundle
-                  .getEntry()
-                  .forEach(
-                      bundleEntry -> handleProcedureResources(bundleEntry, setProcedures, null));
-              // Pagination through follow pages if existing
-              while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
-                initialBundle =
-                    this.getSearchService()
-                        .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
-                initialBundle
-                    .getEntry()
-                    .forEach(
-                        bundleEntry -> handleProcedureResources(bundleEntry, setProcedures, null));
-              }
-              logStatusDataRetrievalParallel(
-                  patientIdList.size(),
-                  countProcessedProcedures.getAndIncrement(),
-                  FHIRAllTypes.PROCEDURE.getDisplay());
-            });
+          // Collecting the encounter resources
+          initialBundle
+              .getEntry()
+              .forEach(bundleEntry -> handleProcedureResources(bundleEntry, setProcedures, null));
+          // Pagination through follow pages if existing
+          while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
+            initialBundle =
+                this.getSearchService()
+                    .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
+            initialBundle
+                .getEntry()
+                .forEach(bundleEntry -> handleProcedureResources(bundleEntry, setProcedures, null));
+          }
+          logStatusDataRetrievalParallel(
+              patientIdList.size(),
+              countProcessedProcedures.getAndIncrement(),
+              FHIRAllTypes.PROCEDURE.getDisplay());
+        });
     return new ArrayList<>(setProcedures);
   }
 
@@ -1271,88 +1249,85 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
         splitList(procedureEncounterIds, this.getBatchSize());
 
     facilityContactsSubList.parallelStream()
-        .forEach(
-            facilityContactSubList -> {
-              var initialBundle = new Bundle();
-              var totalBundle = new Bundle();
-              HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
-              boolean useGet = httpMethod.equals(GET);
-              String resourceType = ResourceType.Procedure.name();
+        .forEach(facilityContactSubList -> {
+          var initialBundle = new Bundle();
+          var totalBundle = new Bundle();
+          HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
+          boolean useGet = httpMethod.equals(GET);
+          String resourceType = ResourceType.Procedure.name();
 
-              if (useGet) {
-                // GET: fetch total count for comparison
-                totalBundle =
-                    this.getSearchService()
-                        .getInitialBundle(
-                            fhirServerQuerySuffixBuilder.getProcedures(
-                                this,
-                                null,
-                                facilityContactSubList,
-                                fhirSearchConfiguration.getProcedureCodesSystemUrl(),
-                                true,
-                                null,
-                                dataItemContext),
-                            httpMethod,
-                            resourceType);
+          if (useGet) {
+            // GET: fetch total count for comparison
+            totalBundle =
+                this.getSearchService()
+                    .getInitialBundle(
+                        fhirServerQuerySuffixBuilder.getProcedures(
+                            this,
+                            null,
+                            facilityContactSubList,
+                            fhirSearchConfiguration.getProcedureCodesSystemUrl(),
+                            true,
+                            null,
+                            dataItemContext),
+                        httpMethod,
+                        resourceType);
 
-                // GET: load first page
-                initialBundle =
-                    this.getSearchService()
-                        .getInitialBundle(
-                            fhirServerQuerySuffixBuilder.getProcedures(
-                                this,
-                                null,
-                                facilityContactSubList,
-                                fhirSearchConfiguration.getProcedureCodesSystemUrl(),
-                                false,
-                                null,
-                                dataItemContext),
-                            httpMethod,
-                            resourceType);
+            // GET: load first page
+            initialBundle =
+                this.getSearchService()
+                    .getInitialBundle(
+                        fhirServerQuerySuffixBuilder.getProcedures(
+                            this,
+                            null,
+                            facilityContactSubList,
+                            fhirSearchConfiguration.getProcedureCodesSystemUrl(),
+                            false,
+                            null,
+                            dataItemContext),
+                        httpMethod,
+                        resourceType);
 
-                log.debug("Procedures for this part bundle (total): {}", totalBundle.getTotal());
-              } else {
-                // POST: load first page via POST body
-                initialBundle =
-                    this.getSearchService()
-                        .getInitialBundle(
-                            fhirServerQuerySuffixBuilder.getProceduresPost(
-                                this,
-                                null,
-                                facilityContactSubList,
-                                fhirSearchConfiguration.getProcedureCodesSystemUrl(),
-                                dataItemContext),
-                            httpMethod,
-                            resourceType);
-                log.debug(
-                    "Initial procedures for this part bundle: {}", initialBundle.getEntry().size());
-              }
-              overallTotal.addAndGet(totalBundle.getTotal());
+            log.debug("Procedures for this part bundle (total): {}", totalBundle.getTotal());
+          } else {
+            // POST: load first page via POST body
+            initialBundle =
+                this.getSearchService()
+                    .getInitialBundle(
+                        fhirServerQuerySuffixBuilder.getProceduresPost(
+                            this,
+                            null,
+                            facilityContactSubList,
+                            fhirSearchConfiguration.getProcedureCodesSystemUrl(),
+                            dataItemContext),
+                        httpMethod,
+                        resourceType);
+            log.debug(
+                "Initial procedures for this part bundle: {}", initialBundle.getEntry().size());
+          }
+          overallTotal.addAndGet(totalBundle.getTotal());
 
-              // Collecting the encounter resources
-              initialBundle
-                  .getEntry()
-                  .forEach(
-                      bundleEntry ->
-                          handleProcedureResources(
-                              bundleEntry, setProcedures, AcribisCohortOpsCodes.ALL_CODES));
-              // Pagination through follow pages if existing
-              while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
-                initialBundle =
-                    this.getSearchService()
-                        .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
-                initialBundle
-                    .getEntry()
-                    .forEach(
-                        bundleEntry ->
-                            handleProcedureResources(
-                                bundleEntry, setProcedures, AcribisCohortOpsCodes.ALL_CODES));
-              }
-              logStatusDataRetrievalParallel(
-                  procedureEncounterIds.size(),
-                  countProcessedProcedures.getAndIncrement(),
-                  FHIRAllTypes.PROCEDURE.getDisplay());
-            });
+          // Collecting the encounter resources
+          initialBundle
+              .getEntry()
+              .forEach(bundleEntry ->
+                  handleProcedureResources(
+                      bundleEntry, setProcedures, AcribisCohortOpsCodes.ALL_CODES));
+          // Pagination through follow pages if existing
+          while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
+            initialBundle =
+                this.getSearchService()
+                    .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
+            initialBundle
+                .getEntry()
+                .forEach(bundleEntry ->
+                    handleProcedureResources(
+                        bundleEntry, setProcedures, AcribisCohortOpsCodes.ALL_CODES));
+          }
+          logStatusDataRetrievalParallel(
+              procedureEncounterIds.size(),
+              countProcessedProcedures.getAndIncrement(),
+              FHIRAllTypes.PROCEDURE.getDisplay());
+        });
     return new ArrayList<>(setProcedures);
   }
 
@@ -1366,44 +1341,41 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
     List<List<String>> encounterIdSubsets =
         splitList(new ArrayList<>(encounterCaseIds), this.getBatchSize());
     encounterIdSubsets.parallelStream()
-        .forEach(
-            subList -> {
-              var initialBundle = new Bundle();
-              try {
-                HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
-                boolean useGet = httpMethod.equals(GET);
-                initialBundle =
-                    this.getSearchService()
-                        .getInitialBundle(
-                            fhirServerQuerySuffixBuilder.getProcedures(
-                                this,
-                                dataItemContext,
-                                subList,
-                                fhirSearchConfiguration.getProcedureCodesSystemUrl(),
-                                useGet,
-                                false),
-                            httpMethod,
-                            ResourceType.Procedure.name());
-                switch (dataItemContext) {
-                  case KIDS_RADAR -> procedures.addAll(getKiraProceduresFromBundle(initialBundle));
-                  default -> throw new Exception("No implemented yet");
-                }
+        .forEach(subList -> {
+          var initialBundle = new Bundle();
+          try {
+            HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
+            boolean useGet = httpMethod.equals(GET);
+            initialBundle =
+                this.getSearchService()
+                    .getInitialBundle(
+                        fhirServerQuerySuffixBuilder.getProcedures(
+                            this,
+                            dataItemContext,
+                            subList,
+                            fhirSearchConfiguration.getProcedureCodesSystemUrl(),
+                            useGet,
+                            false),
+                        httpMethod,
+                        ResourceType.Procedure.name());
+            switch (dataItemContext) {
+              case KIDS_RADAR -> procedures.addAll(getKiraProceduresFromBundle(initialBundle));
+              default -> throw new Exception("No implemented yet");
+            }
 
-                while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
-                  initialBundle =
-                      this.getSearchService()
-                          .getBundlePart(
-                              getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
-                  switch (dataItemContext) {
-                    case KIDS_RADAR ->
-                        procedures.addAll(getKiraProceduresFromBundle(initialBundle));
-                    default -> throw new Exception("No implemented yet");
-                  }
-                }
-              } catch (Exception e) {
-                logErrorRetrieval("Procedure", e);
+            while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
+              initialBundle =
+                  this.getSearchService()
+                      .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
+              switch (dataItemContext) {
+                case KIDS_RADAR -> procedures.addAll(getKiraProceduresFromBundle(initialBundle));
+                default -> throw new Exception("No implemented yet");
               }
-            });
+            }
+          } catch (Exception e) {
+            logErrorRetrieval("Procedure", e);
+          }
+        });
     return new ArrayList<>(procedures);
   }
 
@@ -1421,10 +1393,9 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
         .map(Procedure.class::cast)
         .filter(ResourceHandler::isProcedureStatusValid)
         .map(p -> (MiiProcedure) ResourceConverter.convert(p))
-        .filter(
-            x ->
-                isProcedureNeededForKiRa(
-                    x, getIcuProcedureCodesAsList(this, KIDS_RADAR), this.getKjpOpsCodePrefix()))
+        .filter(x ->
+            isProcedureNeededForKiRa(
+                x, getIcuProcedureCodesAsList(this, KIDS_RADAR), this.getKjpOpsCodePrefix()))
         .collect(Collectors.toCollection(ArrayList::new));
   }
 
@@ -1508,31 +1479,29 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
     List<List<String>> locationIdSublists =
         splitList(new ArrayList<>(locationIds), this.getBatchSize());
 
-    locationIdSublists.forEach(
-        locationIdSubList -> {
-          HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
-          if (httpMethod.equals(GET)) {
-            reqBundleEntry =
-                this.getSearchService()
-                    .getBundleData(
-                        fhirServerQuerySuffixBuilder.getLocations(this, locationIdSubList, true),
-                        GET,
-                        ResourceType.Location.name());
-          } else if (httpMethod.equals(POST)) {
-            reqBundleEntry =
-                this.getSearchService()
-                    .getBundleData(
-                        fhirServerQuerySuffixBuilder.getLocations(this, locationIdSubList, false),
-                        POST,
-                        ResourceType.Location.name());
-          }
-          reqBundleEntry.forEach(
-              bundleEntry -> {
-                if (bundleEntry.getResource() instanceof Location location) {
-                  setLocations.add(location);
-                }
-              });
-        });
+    locationIdSublists.forEach(locationIdSubList -> {
+      HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
+      if (httpMethod.equals(GET)) {
+        reqBundleEntry =
+            this.getSearchService()
+                .getBundleData(
+                    fhirServerQuerySuffixBuilder.getLocations(this, locationIdSubList, true),
+                    GET,
+                    ResourceType.Location.name());
+      } else if (httpMethod.equals(POST)) {
+        reqBundleEntry =
+            this.getSearchService()
+                .getBundleData(
+                    fhirServerQuerySuffixBuilder.getLocations(this, locationIdSubList, false),
+                    POST,
+                    ResourceType.Location.name());
+      }
+      reqBundleEntry.forEach(bundleEntry -> {
+        if (bundleEntry.getResource() instanceof Location location) {
+          setLocations.add(location);
+        }
+      });
+    });
     return new ArrayList<>(setLocations);
   }
 
@@ -1626,76 +1595,72 @@ public class FhirDataRetrievalService extends AbstractDataRetrievalService {
     followUpQuestionnaireIds = new HashSet<>();
 
     patientIdSubLists.parallelStream()
-        .forEach(
-            patientIdSubList -> {
-              var initialBundle = new Bundle();
-              var totalBundle = new Bundle();
-              HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
-              boolean useGet = httpMethod.equals(GET);
-              String resourceTypeQr = ResourceType.QuestionnaireResponse.name();
+        .forEach(patientIdSubList -> {
+          var initialBundle = new Bundle();
+          var totalBundle = new Bundle();
+          HttpMethod httpMethod = fhirSearchConfiguration.getHttpMethod();
+          boolean useGet = httpMethod.equals(GET);
+          String resourceTypeQr = ResourceType.QuestionnaireResponse.name();
 
-              if (useGet) {
+          if (useGet) {
 
-                // GET: fetch total count for comparison
-                totalBundle =
-                    this.getSearchService()
-                        .getInitialBundle(
-                            fhirServerQuerySuffixBuilder.getQuestionnaireResponses(
-                                this, patientIdSubList, followUpQuestionnaireIds, true),
-                            httpMethod,
-                            resourceTypeQr);
+            // GET: fetch total count for comparison
+            totalBundle =
+                this.getSearchService()
+                    .getInitialBundle(
+                        fhirServerQuerySuffixBuilder.getQuestionnaireResponses(
+                            this, patientIdSubList, followUpQuestionnaireIds, true),
+                        httpMethod,
+                        resourceTypeQr);
 
-                // GET: load first page
-                initialBundle =
-                    this.getSearchService()
-                        .getInitialBundle(
-                            fhirServerQuerySuffixBuilder.getQuestionnaireResponses(
-                                this, patientIdSubList, followUpQuestionnaireIds, true),
-                            httpMethod,
-                            resourceTypeQr);
-                log.debug(
-                    "QuestionnaireResponses for this part bundle (total): {}",
-                    totalBundle.getTotal());
-              } else {
+            // GET: load first page
+            initialBundle =
+                this.getSearchService()
+                    .getInitialBundle(
+                        fhirServerQuerySuffixBuilder.getQuestionnaireResponses(
+                            this, patientIdSubList, followUpQuestionnaireIds, true),
+                        httpMethod,
+                        resourceTypeQr);
+            log.debug(
+                "QuestionnaireResponses for this part bundle (total): {}", totalBundle.getTotal());
+          } else {
 
-                // POST: load first page via POST body
-                initialBundle =
-                    this.getSearchService()
-                        .getInitialBundle(
-                            fhirServerQuerySuffixBuilder.getQuestionnaireResponses(
-                                this, patientIdSubList, followUpQuestionnaireIds, false),
-                            httpMethod,
-                            resourceTypeQr);
-                log.debug(
-                    "Initial QuestionnaireResponses for this part bundle: {}",
-                    initialBundle.getEntry().size());
-              }
-              overallTotal.addAndGet(totalBundle.getTotal());
+            // POST: load first page via POST body
+            initialBundle =
+                this.getSearchService()
+                    .getInitialBundle(
+                        fhirServerQuerySuffixBuilder.getQuestionnaireResponses(
+                            this, patientIdSubList, followUpQuestionnaireIds, false),
+                        httpMethod,
+                        resourceTypeQr);
+            log.debug(
+                "Initial QuestionnaireResponses for this part bundle: {}",
+                initialBundle.getEntry().size());
+          }
+          overallTotal.addAndGet(totalBundle.getTotal());
 
-              // Collecting the qr resources
-              initialBundle
-                  .getEntry()
-                  .forEach(
-                      bundleEntry ->
-                          handleQuestionnaireResponseResources(
-                              bundleEntry, followUpQRsById, followUpQuestionnaireIds));
-              // Pagination through follow pages if existing
-              while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
-                initialBundle =
-                    this.getSearchService()
-                        .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
-                initialBundle
-                    .getEntry()
-                    .forEach(
-                        bundleEntry ->
-                            handleQuestionnaireResponseResources(
-                                bundleEntry, followUpQRsById, followUpQuestionnaireIds));
-              }
-              logStatusDataRetrievalParallel(
-                  patientIds.size(),
-                  countProcessedQrs.getAndIncrement(),
-                  FHIRAllTypes.QUESTIONNAIRERESPONSE.getDisplay());
-            });
+          // Collecting the qr resources
+          initialBundle
+              .getEntry()
+              .forEach(bundleEntry ->
+                  handleQuestionnaireResponseResources(
+                      bundleEntry, followUpQRsById, followUpQuestionnaireIds));
+          // Pagination through follow pages if existing
+          while (initialBundle.hasLink() && initialBundle.getLink(NEXT) != null) {
+            initialBundle =
+                this.getSearchService()
+                    .getBundlePart(getNextUrl(fhirServerRestConfiguration, initialBundle), GET);
+            initialBundle
+                .getEntry()
+                .forEach(bundleEntry ->
+                    handleQuestionnaireResponseResources(
+                        bundleEntry, followUpQRsById, followUpQuestionnaireIds));
+          }
+          logStatusDataRetrievalParallel(
+              patientIds.size(),
+              countProcessedQrs.getAndIncrement(),
+              FHIRAllTypes.QUESTIONNAIRERESPONSE.getDisplay());
+        });
 
     return new ArrayList<>(followUpQRsById.values());
   }
