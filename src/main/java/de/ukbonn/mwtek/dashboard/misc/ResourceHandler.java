@@ -137,7 +137,6 @@ public class ResourceHandler {
     obs.setMeta(null);
     obs.setCategory(null);
     obs.setIdentifier(null);
-    obs.setInterpretation(null);
     return obs;
   }
 
