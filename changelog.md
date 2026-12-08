@@ -1,3 +1,39 @@
+# Release Notes - Version V0.5.7+update.10
+
+08/December/26
+
+## New Features
+
+<div style='margin-left:30px;'>
+
+* No new features were part of this version.
+
+</div> 
+
+## Improvements
+
+<div style='margin-left:30px;'>
+
+* No improvements were part of this version.
+
+</div> 
+
+## Tasks
+
+<div style='margin-left:30px;'>
+
+* Removed post-fetch nulling of `Observation.interpretation` (former memory optimization) 
+
+</div>
+
+## Bugs
+
+<div style='margin-left:30px;'>
+
+* Restored handling for fixed `encounter.period` date validation for missing dates and data-absent-reason extensions.
+
+</div> 
+
 # Release Notes - Version V0.5.7+update.9
 
 01/December/26

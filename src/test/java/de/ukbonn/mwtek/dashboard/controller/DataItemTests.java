@@ -293,7 +293,7 @@ public abstract class DataItemTests extends ResultFunctionalityTests {
     int indexByTimeStamp = result.getDate().indexOf(timeStamp);
 
     long resultValue = result.getValues().getFirst().get(indexByTimeStamp);
- 
+
     assertTrue(indexByTimeStamp >= 0, "Timestamp not found: " + timeStamp);
 
     //    long resultValue = result.getValues().getFirst().get(indexByTimeStamp);
